@@ -42,15 +42,15 @@
   - [x] 1.5 Set up project structure and folder organization
   - [x] 1.6 Configure Next.js for API routes and streaming responses
 
-- [ ] 2.0 Implement Input Form and Validation
-  - [ ] 2.1 Create BookForm component with era dropdown (1500-2200, 25-year increments)
-  - [ ] 2.2 Add subject text input with placeholder examples
-  - [ ] 2.3 Implement length selection dropdown (Short/Medium/Long with chapter counts)
-  - [ ] 2.4 Add form validation for required fields
-  - [ ] 2.5 Create error message display system
-  - [ ] 2.6 Implement form reset functionality
-  - [ ] 2.7 Add "Generate Table of Contents" button with loading state
-  - [ ] 2.8 Write comprehensive unit tests for BookForm component
+- [x] 2.0 Implement Input Form and Validation
+  - [x] 2.1 Create BookForm component with era dropdown (1500-2200, 25-year increments)
+  - [x] 2.2 Add subject text input with placeholder examples
+  - [x] 2.3 Implement length selection dropdown (Short/Medium/Long with chapter counts)
+  - [x] 2.4 Add form validation for required fields
+  - [x] 2.5 Create error message display system
+  - [x] 2.6 Implement form reset functionality
+  - [x] 2.7 Add "Generate Table of Contents" button with loading state
+  - [x] 2.8 Write comprehensive unit tests for BookForm component
 
 - [ ] 3.0 Build Table of Contents Generation System
   - [ ] 3.1 Create LLM client supporting both Ollama and OpenAI-compatible APIs
