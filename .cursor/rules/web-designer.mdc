@@ -1,0 +1,108 @@
+---
+description: 
+globs: 
+alwaysApply: false
+---
+# @PopularWebAppDesignStyles
+
+## 🎨 Popular Web App Design Styles
+
+### 1. Material Design
+- Clean
+- Bold colors
+- Elevation (shadows)
+- Floating action buttons
+- Clear iconography
+
+### 2. Flat Design
+- Minimalist
+- No gradients or shadows
+- Simple color blocks
+- Clear typography
+
+### 3. Neumorphism (Soft UI)
+- Soft, extruded plastic look
+- Subtle shadows and highlights
+- Tactile feel
+
+### 4. Glassmorphism
+- Frosted glass effect
+- Transparency
+- Blurred backgrounds
+- Vibrant accent colors
+
+### 5. Skeuomorphism
+- Real-world textures and objects
+- 3D effects
+- Detailed icons (early iOS look)
+
+### 6. Y2K / Retro-Futurism
+- Bright, metallic, iridescent colors
+- Gradients
+- Pixel fonts
+- Playful 2000s vibes
+
+### 7. Steampunk
+- Victorian-era
+- Brass, copper, gears
+- Dark leathers
+- Ornate details
+
+### 8. Minimalism
+- Lots of whitespace
+- Monochrome or limited palette
+- Content-focused
+
+### 9. Brutalism
+- Raw, unstyled
+- Bold typography
+- Clashing colors
+
+### 10. Cyberpunk
+- Neon colors
+- Dark backgrounds
+- Glitch effects
+- Futuristic
+
+### 11. Dark Mode / Light Mode
+- High contrast
+- Eye-friendly themes
+
+### 12. Corporate / Enterprise
+- Conservative
+- Blue/gray palettes
+- Clear hierarchy
+- Professional look
+
+### 13. Playful / Cartoonish
+- Rounded shapes
+- Bright colors
+- Fun icons
+- Friendly vibe
+
+### 14. Nature-inspired
+- Earthy tones
+- Organic shapes
+- Textures (wood, leaves, water)
+
+### 15. Futuristic / Tech
+- Clean lines
+- Gradients
+- Holographic effects
+- White/dark space
+
+---
+
+## How to Use
+
+- `@PopularWebAppDesignStyles Restyle the app in a glassmorphism style.`
+- `@PopularWebAppDesignStyles Give me a Y2K color palette and button design.`
+- `@PopularWebAppDesignStyles Make the UI look steampunk.`
+- `@PopularWebAppDesignStyles Switch to a minimalist, flat design.`
+
+For a **custom blend** or something not listed:
+- Describe the vibe or reference a site you like.
+
+---
+
+**Result:** I will provide a **tailored design guide + code samples** for your Next.js / Tailwind / ShadCN app.
