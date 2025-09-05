@@ -23,8 +23,9 @@
 - `src/lib/reading-time.ts` - Reading time calculation utilities
 - `src/lib/reading-time.test.ts` - Unit tests for reading time calculation
 - `src/types/book.ts` - TypeScript types for book, chapter, and metadata
+- `src/lib/config.ts` - Environment configuration and validation for LLM APIs
 - `src/styles/globals.css` - Global styles with brutalist design system
-- `.env.local` - Environment variables for API configuration
+- `ENVIRONMENT_SETUP.md` - Environment setup instructions and configuration guide
 
 ### Notes
 
@@ -33,13 +34,13 @@
 
 ## Tasks
 
-- [ ] 1.0 Setup Project Foundation and Core Infrastructure
-  - [ ] 1.1 Create TypeScript types for Book, Chapter, and metadata in `src/types/book.ts`
-  - [ ] 1.2 Set up environment variable configuration for LLM APIs (Ollama/OpenAI)
-  - [ ] 1.3 Install and configure testing framework (Jest + React Testing Library)
-  - [ ] 1.4 Create brutalist design system in `src/styles/globals.css`
-  - [ ] 1.5 Set up project structure and folder organization
-  - [ ] 1.6 Configure Next.js for API routes and streaming responses
+- [x] 1.0 Setup Project Foundation and Core Infrastructure
+  - [x] 1.1 Create TypeScript types for Book, Chapter, and metadata in `src/types/book.ts`
+  - [x] 1.2 Set up environment variable configuration for LLM APIs (Ollama/OpenAI)
+  - [x] 1.3 Install and configure testing framework (Jest + React Testing Library)
+  - [x] 1.4 Create brutalist design system in `src/styles/globals.css`
+  - [x] 1.5 Set up project structure and folder organization
+  - [x] 1.6 Configure Next.js for API routes and streaming responses
 
 - [ ] 2.0 Implement Input Form and Validation
   - [ ] 2.1 Create BookForm component with era dropdown (1500-2200, 25-year increments)
