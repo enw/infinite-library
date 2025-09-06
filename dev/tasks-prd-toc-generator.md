@@ -62,14 +62,14 @@
   - [x] 3.7 Add loading states and error handling for TOC generation
   - [x] 3.8 Write unit tests for LLM client and TOC generation API
 
-- [ ] 4.0 Create Chapter Content Generation with Streaming
-  - [ ] 4.1 Build streaming API route `/api/generate-chapter` with real-time text output
-  - [ ] 4.2 Implement sophisticated context engineering for historical accuracy
-  - [ ] 4.3 Create chapter content generation with 2000-4000 word target
-  - [ ] 4.4 Add "thinking" loading state before content streaming begins
-  - [ ] 4.5 Implement error handling and retry options for streaming failures
-  - [ ] 4.6 Add content length validation and appropriateness checking
-  - [ ] 4.7 Write unit tests for chapter generation and streaming functionality
+- [x] 4.0 Create Chapter Content Generation with Streaming
+  - [x] 4.1 Build streaming API route `/api/generate-chapter` with real-time text output
+  - [x] 4.2 Implement sophisticated context engineering for historical accuracy
+  - [x] 4.3 Create chapter content generation with 2000-4000 word target
+  - [x] 4.4 Add "thinking" loading state before content streaming begins
+  - [x] 4.5 Implement error handling and retry options for streaming failures
+  - [x] 4.6 Add content length validation and appropriateness checking
+  - [x] 4.7 Write unit tests for chapter generation and streaming functionality
 
 - [ ] 5.0 Develop Reading Interface and Navigation
   - [ ] 5.1 Create ChapterReader component with scrollable text area

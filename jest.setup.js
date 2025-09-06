@@ -106,6 +106,27 @@ global.Response = class Response {
   }
 }
 
+// Mock ReadableStream
+global.ReadableStream = class ReadableStream {
+  constructor(underlyingSource) {
+    this.underlyingSource = underlyingSource
+  }
+
+  getReader() {
+    return {
+      read: () => Promise.resolve({ done: true, value: undefined }),
+      releaseLock: () => {}
+    }
+  }
+}
+
+// Mock TextDecoder
+global.TextDecoder = class TextDecoder {
+  decode(input) {
+    return input ? input.toString() : ''
+  }
+}
+
 // Mock NextResponse
 jest.mock('next/server', () => ({
   NextRequest: class NextRequest {
@@ -115,11 +136,11 @@ jest.mock('next/server', () => ({
       this.headers = new Map(Object.entries(init?.headers || {}))
       this.body = init?.body
     }
-    
+
     async json() {
       return JSON.parse(this.body)
     }
-    
+
     async text() {
       return this.body
     }
