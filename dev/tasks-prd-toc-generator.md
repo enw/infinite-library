@@ -72,8 +72,8 @@
   - [x] 4.7 Write unit tests for chapter generation and streaming functionality
 
 - [ ] 5.0 Develop Reading Interface and Navigation
-  - [ ] 5.1 Create ChapterReader component with scrollable text area
-  - [ ] 5.2 Implement chapter navigation (previous/next buttons)
+  - [x] 5.1 Create ChapterReader component with scrollable text area
+  - [x] 5.2 Implement chapter navigation (previous/next buttons)
   - [ ] 5.3 Add chapter progress display (e.g., "Chapter 3 of 12")
   - [ ] 5.4 Create reading time calculation utility (2000-4000 words)
   - [ ] 5.5 Display estimated reading time for each chapter

@@ -1,17 +1,457 @@
-/**
- * ChapterReader Component
- * Displays chapter content with navigation controls
- */
+'use client'
 
-export default function ChapterReader() {
+import { useState, useEffect } from 'react'
+import { Book, Chapter } from '@/types/book'
+
+interface ChapterReaderProps {
+  book: Book
+  currentChapterId: string
+  onChapterChange: (chapterId: string) => void
+  onReturnToTOC: () => void
+}
+
+interface ChapterContent {
+  content: string
+  wordCount: number
+  qualityScore?: number
+  appropriatenessScore?: number
+  suggestions?: string[]
+  warnings?: string[]
+  strengths?: string[]
+  isValid?: boolean
+  isLoading?: boolean
+  error?: string
+}
+
+export default function ChapterReader({
+  book,
+  currentChapterId,
+  onChapterChange,
+  onReturnToTOC
+}: ChapterReaderProps) {
+  const [chapterContent, setChapterContent] = useState<ChapterContent | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const currentChapter = book.chapters.find(chapter => chapter.id === currentChapterId)
+  const currentChapterIndex = book.chapters.findIndex(chapter => chapter.id === currentChapterId)
+  const hasPreviousChapter = currentChapterIndex > 0
+  const hasNextChapter = currentChapterIndex < book.chapters.length - 1
+
+  // Calculate reading time (assuming 200 words per minute)
+  const calculateReadingTime = (wordCount: number): number => {
+    return Math.ceil(wordCount / 200)
+  }
+
+  // Generate chapter content
+  const generateChapterContent = async () => {
+    if (!currentChapter) return
+
+    setIsLoading(true)
+    setError(null)
+    setChapterContent(null)
+
+    try {
+      const response = await fetch('/api/generate-chapter', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          chapterId: currentChapter.id,
+          title: currentChapter.title,
+          era: book.era,
+          subject: book.subject
+        })
+      })
+
+      if (!response.ok) {
+        throw new Error(`Failed to generate chapter: ${response.statusText}`)
+      }
+
+      if (!response.body) {
+        throw new Error('No response body received')
+      }
+
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      let accumulatedContent = ''
+      let finalValidation: any = null
+
+      try {
+        while (true) {
+          const { done, value } = await reader.read()
+          
+          if (done) break
+
+          const chunk = decoder.decode(value, { stream: true })
+          const lines = chunk.split('\n')
+
+          for (const line of lines) {
+            if (line.startsWith('data: ')) {
+              try {
+                const data = JSON.parse(line.slice(6))
+                
+                if (data.content) {
+                  accumulatedContent += data.content
+                }
+
+                if (data.done) {
+                  finalValidation = {
+                    wordCount: data.wordCount,
+                    qualityScore: data.qualityScore,
+                    appropriatenessScore: data.appropriatenessScore,
+                    suggestions: data.suggestions,
+                    warnings: data.warnings,
+                    strengths: data.strengths,
+                    isValid: data.isValid,
+                    feedback: data.feedback
+                  }
+                }
+
+                if (data.error) {
+                  throw new Error(data.error)
+                }
+              } catch (parseError) {
+                console.warn('Failed to parse SSE data:', parseError)
+              }
+            }
+          }
+        }
+      } finally {
+        reader.releaseLock()
+      }
+
+      setChapterContent({
+        content: accumulatedContent,
+        wordCount: finalValidation?.wordCount || 0,
+        qualityScore: finalValidation?.qualityScore,
+        appropriatenessScore: finalValidation?.appropriatenessScore,
+        suggestions: finalValidation?.suggestions,
+        warnings: finalValidation?.warnings,
+        strengths: finalValidation?.strengths,
+        isValid: finalValidation?.isValid,
+        isLoading: false
+      })
+    } catch (err) {
+      console.error('Chapter generation error:', err)
+      setError(err instanceof Error ? err.message : 'Failed to generate chapter content')
+      setChapterContent({
+        content: '',
+        wordCount: 0,
+        isLoading: false,
+        error: err instanceof Error ? err.message : 'Failed to generate chapter content'
+      })
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  // Load chapter content when component mounts or chapter changes
+  useEffect(() => {
+    if (currentChapter) {
+      generateChapterContent()
+    }
+  }, [currentChapterId])
+
+  // Navigation handlers
+  const handlePreviousChapter = () => {
+    if (hasPreviousChapter) {
+      const prevChapter = book.chapters[currentChapterIndex - 1]
+      onChapterChange(prevChapter.id)
+    }
+  }
+
+  const handleNextChapter = () => {
+    if (hasNextChapter) {
+      const nextChapter = book.chapters[currentChapterIndex + 1]
+      onChapterChange(nextChapter.id)
+    }
+  }
+
+  // Keyboard navigation
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      // Prevent navigation if user is typing in an input field
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
+        return
+      }
+
+      if (event.key === 'ArrowLeft' && hasPreviousChapter) {
+        event.preventDefault()
+        handlePreviousChapter()
+      } else if (event.key === 'ArrowRight' && hasNextChapter) {
+        event.preventDefault()
+        handleNextChapter()
+      } else if (event.key === 'Escape') {
+        event.preventDefault()
+        onReturnToTOC()
+      } else if (event.key === 'Home') {
+        event.preventDefault()
+        // Go to first chapter
+        if (book.chapters.length > 0) {
+          onChapterChange(book.chapters[0].id)
+        }
+      } else if (event.key === 'End') {
+        event.preventDefault()
+        // Go to last chapter
+        if (book.chapters.length > 0) {
+          onChapterChange(book.chapters[book.chapters.length - 1].id)
+        }
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [hasPreviousChapter, hasNextChapter, book.chapters, onChapterChange, onReturnToTOC])
+
+  if (!currentChapter) {
+    return (
+      <div className="min-h-screen bg-white p-8">
+        <div className="max-w-4xl mx-auto">
+          <div className="text-center">
+            <h1 className="text-4xl font-bold text-black mb-4">Chapter Not Found</h1>
+            <p className="text-lg text-gray-600 mb-8">The requested chapter could not be found.</p>
+            <button
+              onClick={onReturnToTOC}
+              className="bg-black text-white px-6 py-3 font-bold hover:bg-gray-800 transition-colors"
+            >
+              Return to Table of Contents
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <div className="card">
-      <div className="card-header">
-        <h2 className="card-title">Chapter Reader</h2>
-      </div>
-      <div className="card-content">
-        <p>Chapter reader component will be implemented here.</p>
-      </div>
+    <div className="min-h-screen bg-white">
+      {/* Header */}
+      <header className="border-b-4 border-black bg-gray-50 p-4">
+        <div className="max-w-4xl mx-auto flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-black">{currentChapter.title}</h1>
+            <p className="text-sm text-gray-600">
+              Chapter {currentChapterIndex + 1} of {book.chapters.length} • {book.title}
+            </p>
+          </div>
+          <button
+            onClick={onReturnToTOC}
+            className="bg-black text-white px-4 py-2 font-bold hover:bg-gray-800 transition-colors"
+            aria-label="Return to table of contents"
+          >
+            ← TOC
+          </button>
+        </div>
+      </header>
+
+      {/* Navigation */}
+      <nav className="border-b-2 border-gray-300 bg-gray-100 p-4">
+        {/* Reading Progress Bar */}
+        <div className="max-w-4xl mx-auto mb-4">
+          <div className="flex items-center justify-between text-xs text-gray-600 mb-2">
+            <span>Reading Progress</span>
+            <span>{Math.round(((currentChapterIndex + 1) / book.chapters.length) * 100)}%</span>
+          </div>
+          <div className="w-full bg-gray-300 h-2 border border-gray-400">
+            <div 
+              className="bg-black h-full transition-all duration-300"
+              style={{ width: `${((currentChapterIndex + 1) / book.chapters.length) * 100}%` }}
+            />
+          </div>
+        </div>
+        <div className="max-w-4xl mx-auto flex items-center justify-between">
+          <button
+            onClick={handlePreviousChapter}
+            disabled={!hasPreviousChapter}
+            className={`px-4 py-2 font-bold transition-colors ${
+              hasPreviousChapter
+                ? 'bg-black text-white hover:bg-gray-800'
+                : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+            }`}
+            aria-label="Previous chapter"
+          >
+            ← Previous
+          </button>
+          
+          <div className="text-center">
+            <span className="text-sm font-bold text-gray-700">
+              {currentChapterIndex + 1} / {book.chapters.length}
+            </span>
+            <div className="mt-1">
+              <select
+                value={currentChapterId}
+                onChange={(e) => onChapterChange(e.target.value)}
+                className="text-xs bg-white border border-gray-300 px-2 py-1 font-bold text-gray-700 focus:outline-none focus:border-black"
+                aria-label="Jump to chapter"
+              >
+                {book.chapters.map((chapter, index) => (
+                  <option key={chapter.id} value={chapter.id}>
+                    Chapter {index + 1}: {chapter.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          
+          <button
+            onClick={handleNextChapter}
+            disabled={!hasNextChapter}
+            className={`px-4 py-2 font-bold transition-colors ${
+              hasNextChapter
+                ? 'bg-black text-white hover:bg-gray-800'
+                : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+            }`}
+            aria-label="Next chapter"
+          >
+            Next →
+          </button>
+        </div>
+      </nav>
+
+      {/* Main Content */}
+      <main className="max-w-4xl mx-auto p-8">
+        {isLoading && (
+          <div className="text-center py-12">
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-black mb-4"></div>
+            <p className="text-lg font-bold text-gray-700">Generating chapter content...</p>
+          </div>
+        )}
+
+        {error && (
+          <div className="bg-red-50 border-2 border-red-300 p-6 mb-8">
+            <h2 className="text-xl font-bold text-red-800 mb-2">Error</h2>
+            <p className="text-red-700 mb-4">{error}</p>
+            <button
+              onClick={generateChapterContent}
+              className="bg-red-600 text-white px-4 py-2 font-bold hover:bg-red-700 transition-colors"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {chapterContent && !isLoading && (
+          <div className="space-y-8">
+            {/* Chapter Content */}
+            <div className="prose prose-lg max-w-none">
+              <div 
+                className="whitespace-pre-wrap leading-relaxed text-gray-900"
+                style={{ 
+                  maxHeight: '70vh', 
+                  overflowY: 'auto',
+                  padding: '1rem',
+                  border: '2px solid #e5e7eb',
+                  borderRadius: '0'
+                }}
+              >
+                {chapterContent.content}
+              </div>
+            </div>
+
+            {/* Chapter Stats */}
+            <div className="bg-gray-50 border-2 border-gray-300 p-6">
+              <h3 className="text-lg font-bold text-black mb-4">Chapter Statistics</h3>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                <div>
+                  <span className="font-bold text-gray-700">Word Count:</span>
+                  <span className="ml-2 text-gray-900">{chapterContent.wordCount.toLocaleString()}</span>
+                </div>
+                <div>
+                  <span className="font-bold text-gray-700">Reading Time:</span>
+                  <span className="ml-2 text-gray-900">{calculateReadingTime(chapterContent.wordCount)} min</span>
+                </div>
+                {chapterContent.qualityScore && (
+                  <div>
+                    <span className="font-bold text-gray-700">Quality Score:</span>
+                    <span className="ml-2 text-gray-900">{(chapterContent.qualityScore * 100).toFixed(0)}%</span>
+                  </div>
+                )}
+                {chapterContent.appropriatenessScore && (
+                  <div>
+                    <span className="font-bold text-gray-700">Appropriateness:</span>
+                    <span className="ml-2 text-gray-900">{(chapterContent.appropriatenessScore * 100).toFixed(0)}%</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Content Validation Feedback */}
+            {(chapterContent.suggestions?.length || chapterContent.warnings?.length || chapterContent.strengths?.length) && (
+              <div className="space-y-4">
+                {chapterContent.strengths && chapterContent.strengths.length > 0 && (
+                  <div className="bg-green-50 border-2 border-green-300 p-4">
+                    <h4 className="font-bold text-green-800 mb-2">Strengths</h4>
+                    <ul className="list-disc list-inside text-green-700 space-y-1">
+                      {chapterContent.strengths.map((strength, index) => (
+                        <li key={index}>{strength}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {chapterContent.warnings && chapterContent.warnings.length > 0 && (
+                  <div className="bg-yellow-50 border-2 border-yellow-300 p-4">
+                    <h4 className="font-bold text-yellow-800 mb-2">Warnings</h4>
+                    <ul className="list-disc list-inside text-yellow-700 space-y-1">
+                      {chapterContent.warnings.map((warning, index) => (
+                        <li key={index}>{warning}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {chapterContent.suggestions && chapterContent.suggestions.length > 0 && (
+                  <div className="bg-blue-50 border-2 border-blue-300 p-4">
+                    <h4 className="font-bold text-blue-800 mb-2">Suggestions</h4>
+                    <ul className="list-disc list-inside text-blue-700 space-y-1">
+                      {chapterContent.suggestions.map((suggestion, index) => (
+                        <li key={index}>{suggestion}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+
+      {/* Footer Navigation */}
+      <footer className="border-t-4 border-black bg-gray-50 p-4 mt-8">
+        <div className="max-w-4xl mx-auto flex items-center justify-between">
+          <button
+            onClick={handlePreviousChapter}
+            disabled={!hasPreviousChapter}
+            className={`px-6 py-3 font-bold transition-colors ${
+              hasPreviousChapter
+                ? 'bg-black text-white hover:bg-gray-800'
+                : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+            }`}
+          >
+            ← Previous Chapter
+          </button>
+          
+          <button
+            onClick={onReturnToTOC}
+            className="bg-gray-600 text-white px-6 py-3 font-bold hover:bg-gray-700 transition-colors"
+          >
+            Table of Contents
+          </button>
+          
+          <button
+            onClick={handleNextChapter}
+            disabled={!hasNextChapter}
+            className={`px-6 py-3 font-bold transition-colors ${
+              hasNextChapter
+                ? 'bg-black text-white hover:bg-gray-800'
+                : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+            }`}
+          >
+            Next Chapter →
+          </button>
+        </div>
+      </footer>
     </div>
   )
 }
