@@ -29,6 +29,15 @@ jest.mock('next/image', () => ({
   },
 }))
 
+// Mock react-markdown
+jest.mock('react-markdown', () => ({
+  __esModule: true,
+  default: ({ children, components }) => {
+    // Simple mock that renders children as-is for testing
+    return children
+  },
+}))
+
 // Mock environment variables
 process.env.LLM_PROVIDER = 'ollama'
 process.env.OLLAMA_BASE_URL = 'http://localhost:11434'

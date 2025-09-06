@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import ReactMarkdown from 'react-markdown'
 import { Book, Chapter } from '@/types/book'
 
 interface ChapterReaderProps {
@@ -368,7 +369,7 @@ export default function ChapterReader({
             {/* Chapter Content */}
             <article className="prose prose-lg max-w-none">
               <div 
-                className="whitespace-pre-wrap leading-relaxed text-gray-900"
+                className="leading-relaxed text-gray-900"
                 style={{ 
                   maxHeight: '70vh', 
                   overflowY: 'auto',
@@ -380,7 +381,81 @@ export default function ChapterReader({
                 aria-label="Chapter content"
                 tabIndex={0}
               >
-                {chapterContent.content}
+                <ReactMarkdown
+                  components={{
+                    // Custom styling for markdown elements
+                    h1: ({ children }) => (
+                      <h1 className="text-3xl font-bold text-black mb-6 mt-8 first:mt-0">
+                        {children}
+                      </h1>
+                    ),
+                    h2: ({ children }) => (
+                      <h2 className="text-2xl font-bold text-black mb-4 mt-6">
+                        {children}
+                      </h2>
+                    ),
+                    h3: ({ children }) => (
+                      <h3 className="text-xl font-bold text-black mb-3 mt-5">
+                        {children}
+                      </h3>
+                    ),
+                    h4: ({ children }) => (
+                      <h4 className="text-lg font-bold text-black mb-2 mt-4">
+                        {children}
+                      </h4>
+                    ),
+                    p: ({ children }) => (
+                      <p className="mb-4 text-gray-900 leading-relaxed">
+                        {children}
+                      </p>
+                    ),
+                    strong: ({ children }) => (
+                      <strong className="font-bold text-black">
+                        {children}
+                      </strong>
+                    ),
+                    em: ({ children }) => (
+                      <em className="italic text-gray-800">
+                        {children}
+                      </em>
+                    ),
+                    ul: ({ children }) => (
+                      <ul className="list-disc list-inside mb-4 ml-4 text-gray-900">
+                        {children}
+                      </ul>
+                    ),
+                    ol: ({ children }) => (
+                      <ol className="list-decimal list-inside mb-4 ml-4 text-gray-900">
+                        {children}
+                      </ol>
+                    ),
+                    li: ({ children }) => (
+                      <li className="mb-1">
+                        {children}
+                      </li>
+                    ),
+                    blockquote: ({ children }) => (
+                      <blockquote className="border-l-4 border-gray-400 pl-4 italic text-gray-700 mb-4">
+                        {children}
+                      </blockquote>
+                    ),
+                    code: ({ children }) => (
+                      <code className="bg-gray-100 px-1 py-0.5 rounded text-sm font-mono text-gray-800">
+                        {children}
+                      </code>
+                    ),
+                    pre: ({ children }) => (
+                      <pre className="bg-gray-100 p-4 rounded overflow-x-auto mb-4">
+                        {children}
+                      </pre>
+                    ),
+                    hr: () => (
+                      <hr className="border-gray-300 my-6" />
+                    ),
+                  }}
+                >
+                  {chapterContent.content}
+                </ReactMarkdown>
               </div>
             </article>
 

@@ -34,7 +34,7 @@ export const getLLMConfig = (): LLMConfig => {
     provider: (process.env.LLM_PROVIDER as LLMProvider) || 'ollama',
     ollama: {
       baseUrl: process.env.OLLAMA_BASE_URL || 'http://localhost:11434',
-      model: process.env.OLLAMA_MODEL || 'gpt-oss:20',
+      model: process.env.OLLAMA_MODEL || 'gpt-oss:20b',
     },
     openai: {
       apiKey: process.env.OPENAI_API_KEY || '',

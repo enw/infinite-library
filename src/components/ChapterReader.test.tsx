@@ -26,35 +26,37 @@ global.fetch = jest.fn()
 // Mock book data
 const mockBook: Book = {
   id: 'book-123',
-  title: 'The Science of Steam Power in the Victorian Era',
-  era: 1850,
-  subject: 'The Science of Steam Power',
-  length: 'medium',
-  chapters: [
+  metadata: {
+    era: 1850,
+    subject: 'The Science of Steam Power',
+    length: 'medium',
+    generatedAt: '2024-01-01T00:00:00.000Z',
+    id: 'book-123'
+  },
+  tableOfContents: [
     {
       id: 'chapter-1',
       title: 'Introduction to Steam Power',
       description: 'An overview of steam technology and its applications',
       wordCount: 2500,
-      readingTime: 13
+      estimatedReadingTime: 13
     },
     {
       id: 'chapter-2',
       title: 'The Development of Steam Engines',
       description: 'The evolution of steam engine technology',
       wordCount: 3000,
-      readingTime: 15
+      estimatedReadingTime: 15
     },
     {
       id: 'chapter-3',
       title: 'Industrial Applications',
       description: 'How steam power transformed industry',
       wordCount: 2800,
-      readingTime: 14
+      estimatedReadingTime: 14
     }
   ],
-  createdAt: new Date('2024-01-01T00:00:00.000Z'),
-  updatedAt: new Date('2024-01-01T00:00:00.000Z')
+  createdAt: '2024-01-01T00:00:00.000Z'
 }
 
 const mockChapterContent = {
@@ -88,7 +90,7 @@ describe('ChapterReader', () => {
     )
 
     expect(screen.getByText('Introduction to Steam Power')).toBeInTheDocument()
-    expect(screen.getByText('Chapter 1 of 3 • The Science of Steam Power in the Victorian Era')).toBeInTheDocument()
+    expect(screen.getByText('Chapter 1 of 3 • The Science of Steam Power')).toBeInTheDocument()
   })
 
   it('shows loading state when generating content', () => {
@@ -416,7 +418,7 @@ describe('ChapterReader', () => {
     )
 
     expect(screen.getByText('The Development of Steam Engines')).toBeInTheDocument()
-    expect(screen.getByText('Chapter 2 of 3 • The Science of Steam Power in the Victorian Era')).toBeInTheDocument()
+    expect(screen.getByText('Chapter 2 of 3 • The Science of Steam Power')).toBeInTheDocument()
   })
 
   it('displays reading progress bar', () => {

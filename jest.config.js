@@ -18,6 +18,9 @@ const customJestConfig = {
     '!src/**/*.d.ts',
     '!src/**/*.stories.{js,jsx,ts,tsx}',
   ],
+  transformIgnorePatterns: [
+    'node_modules/(?!(react-markdown|unified|unist-util-.*|micromark|micromark-.*))/',
+  ],
   coverageThreshold: {
     global: {
       branches: 80,
