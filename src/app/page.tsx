@@ -1,104 +1,113 @@
 'use client'
 
 import { useState } from 'react'
-import { Book, BookFormData, Chapter, GenerationStatus } from '@/types/book'
+import { BookFormData, Chapter } from '@/types/book'
 import BookForm from '@/components/BookForm'
 import TableOfContents from '@/components/TableOfContents'
 import ChapterReader from '@/components/ChapterReader'
+import BookList from '@/components/BookList'
+import RecentBooks from '@/components/RecentBooks'
+import ReadingHistory from '@/components/ReadingHistory'
+import { BookProvider, useBookContext } from '@/lib/book-context'
 
-type AppState = 'form' | 'toc' | 'reading'
+type AppState = 'form' | 'toc' | 'reading' | 'library' | 'history'
 
-export default function Home() {
-  // App state management
-  const [appState, setAppState] = useState<AppState>('form')
-  const [book, setBook] = useState<Book | null>(null)
-  const [currentChapterId, setCurrentChapterId] = useState<string | null>(null)
-  const [generationStatus, setGenerationStatus] = useState<GenerationStatus>('idle')
-  const [error, setError] = useState<string | null>(null)
+function AppContent() {
+  const {
+    currentBook,
+    currentChapterId,
+    appState,
+    generationStatus,
+    error,
+    generateNewBook,
+    navigateToChapter,
+    navigateToTOC,
+    navigateToForm,
+    navigateToPreviousChapter,
+    navigateToNextChapter,
+    updateChapterContent,
+    clearError,
+    setError
+  } = useBookContext()
+
+  const [showLibrary, setShowLibrary] = useState(false)
+  const [showHistory, setShowHistory] = useState(false)
 
   // Handle book form submission
   const handleBookSubmit = async (formData: BookFormData) => {
-    setGenerationStatus('generating-toc')
-    setError(null)
-
     try {
-      const response = await fetch('/api/generate-toc', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(formData)
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to generate table of contents')
-      }
-
-      const responseData = await response.json()
-      let generatedBook: Book = responseData.data || responseData
-      
-      // Handle backward compatibility - if the book doesn't have metadata, create it
-      if (generatedBook && !generatedBook.metadata) {
-        generatedBook = {
-          ...generatedBook,
-          metadata: {
-            era: generatedBook.era || 1850,
-            subject: generatedBook.subject || 'Unknown Subject',
-            length: generatedBook.length || 'medium',
-            generatedAt: generatedBook.createdAt || new Date().toISOString(),
-            id: generatedBook.id || `book-${Date.now()}`
-          },
-          tableOfContents: generatedBook.chapters || generatedBook.tableOfContents || []
-        }
-      }
-      
-      // Validate book structure
-      if (!generatedBook || !generatedBook.metadata) {
-        throw new Error('Invalid book data received from server')
-      }
-      
-      setBook(generatedBook)
-      setAppState('toc')
-      setGenerationStatus('idle')
+      await generateNewBook(formData)
     } catch (err) {
       console.error('TOC generation error:', err)
       setError(err instanceof Error ? err.message : 'Failed to generate table of contents')
-      setGenerationStatus('error')
     }
   }
 
   // Handle chapter click from table of contents
   const handleChapterClick = (chapter: Chapter) => {
-    setCurrentChapterId(chapter.id)
-    setAppState('reading')
+    navigateToChapter(chapter.id)
   }
 
   // Handle return to table of contents
   const handleReturnToTOC = () => {
-    setAppState('toc')
-    setCurrentChapterId(null)
+    navigateToTOC()
   }
 
   // Handle chapter change in reader
   const handleChapterChange = (chapterId: string) => {
-    setCurrentChapterId(chapterId)
+    navigateToChapter(chapterId)
   }
 
   // Handle new book generation
   const handleNewBook = () => {
-    setBook(null)
-    setCurrentChapterId(null)
-    setAppState('form')
-    setError(null)
-    setGenerationStatus('idle')
+    navigateToForm()
+  }
+
+  // Handle library toggle
+  const handleToggleLibrary = () => {
+    setShowLibrary(!showLibrary)
+  }
+
+  // Handle library close
+  const handleCloseLibrary = () => {
+    setShowLibrary(false)
+  }
+
+  const handleToggleHistory = () => {
+    setShowHistory(!showHistory)
+  }
+
+  const handleCloseHistory = () => {
+    setShowHistory(false)
+  }
+
+  // Show library if toggled
+  if (showLibrary) {
+    return (
+      <BookList
+        onBookSelect={() => setShowLibrary(false)}
+        onClose={handleCloseLibrary}
+        showCloseButton={true}
+      />
+    )
+  }
+
+  // Show reading history if toggled
+  if (showHistory) {
+    return (
+      <ReadingHistory
+        onBookSelect={() => setShowHistory(false)}
+        onClose={handleCloseHistory}
+        showCloseButton={true}
+      />
+    )
   }
 
   // Render based on current app state
-  if (appState === 'reading' && book && currentChapterId) {
+  if (appState === 'reading' && currentBook && currentChapterId) {
     return (
       <ChapterReader
-        book={book}
+        book={currentBook}
         currentChapterId={currentChapterId}
         onChapterChange={handleChapterChange}
         onReturnToTOC={handleReturnToTOC}
@@ -106,7 +115,7 @@ export default function Home() {
     )
   }
 
-  if (appState === 'toc' && book) {
+  if (appState === 'toc' && currentBook) {
     return (
       <div className="min-h-screen bg-white">
       {/* Header */}
@@ -115,10 +124,24 @@ export default function Home() {
           <div className="flex-1 min-w-0">
             <h1 className="text-2xl sm:text-3xl font-bold text-black">Table of Contents</h1>
             <p className="text-base sm:text-lg text-gray-600 mt-1 break-words">
-              {book.metadata?.subject || 'Unknown Subject'} • {book.metadata?.era || 'Unknown Era'}s • {book.metadata?.length || 'Unknown Length'} length
+              {currentBook.metadata?.subject || 'Unknown Subject'} • {currentBook.metadata?.era || 'Unknown Era'}s • {currentBook.metadata?.length || 'Unknown Length'} length
             </p>
           </div>
           <div className="flex gap-3 w-full sm:w-auto">
+            <button
+              onClick={handleToggleHistory}
+              className="bg-purple-600 text-white px-4 py-2 font-bold hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 transition-colors w-full sm:w-auto"
+              aria-label="Open reading history"
+            >
+              History
+            </button>
+            <button
+              onClick={handleToggleLibrary}
+              className="bg-blue-600 text-white px-4 py-2 font-bold hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors w-full sm:w-auto"
+              aria-label="Open book library"
+            >
+              Library
+            </button>
             <button
               onClick={handleNewBook}
               className="bg-gray-600 text-white px-4 py-2 font-bold hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors w-full sm:w-auto"
@@ -133,7 +156,7 @@ export default function Home() {
         {/* Main Content */}
         <main className="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8" role="main">
           <TableOfContents
-            book={book}
+            book={currentBook}
             onChapterClick={handleChapterClick}
             isLoading={generationStatus === 'generating-toc'}
             error={error}
@@ -148,17 +171,38 @@ export default function Home() {
     <div className="min-h-screen bg-white">
       {/* Header */}
       <header className="border-b-4 border-black bg-gray-50 p-4" role="banner">
-        <div className="max-w-4xl mx-auto text-center">
-          <h1 className="text-3xl sm:text-4xl font-bold text-black mb-2">Infinite Library</h1>
-          <p className="text-lg sm:text-xl text-gray-600 px-4">
-            Generate historical books with AI-powered table of contents and chapter content
-          </p>
+        <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="text-center sm:text-left">
+            <h1 className="text-3xl sm:text-4xl font-bold text-black mb-2">Infinite Library</h1>
+            <p className="text-lg sm:text-xl text-gray-600 px-4">
+              Generate historical books with AI-powered table of contents and chapter content
+            </p>
+          </div>
+          <div className="flex gap-3">
+            <button
+              onClick={handleToggleHistory}
+              className="bg-purple-600 text-white px-4 py-2 font-bold hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 transition-colors"
+              aria-label="Open reading history"
+            >
+              History
+            </button>
+            <button
+              onClick={handleToggleLibrary}
+              className="bg-blue-600 text-white px-4 py-2 font-bold hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors"
+              aria-label="Open book library"
+            >
+              Library
+            </button>
+          </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8" role="main">
-        <div className="bg-gray-50 border-2 border-gray-300 p-4 sm:p-6 lg:p-8">
+      <main className="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8" role="main">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Book Form */}
+          <div className="lg:col-span-2">
+            <div className="bg-gray-50 border-2 border-gray-300 p-4 sm:p-6 lg:p-8">
           <h2 className="text-xl sm:text-2xl font-bold text-black mb-4 sm:mb-6 text-center">
             Create Your Historical Book
           </h2>
@@ -177,13 +221,25 @@ export default function Home() {
               <h3 className="text-lg font-bold text-red-800 mb-2">Error</h3>
               <p className="text-red-700">{error}</p>
               <button
-                onClick={() => setError(null)}
+                onClick={clearError}
                 className="mt-3 bg-red-600 text-white px-4 py-2 font-bold hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition-colors"
               >
                 Dismiss
               </button>
             </div>
           )}
+            </div>
+          </div>
+
+          {/* Recent Books Sidebar */}
+          <div className="lg:col-span-1">
+            <RecentBooks 
+              maxBooks={5}
+              onBookSelect={() => {}}
+              showProgress={true}
+              className="sticky top-4"
+            />
+          </div>
         </div>
 
         {/* Features Section */}
@@ -236,5 +292,13 @@ export default function Home() {
         </div>
       </footer>
     </div>
+  )
+}
+
+export default function Home() {
+  return (
+    <BookProvider>
+      <AppContent />
+    </BookProvider>
   )
 }
