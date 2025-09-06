@@ -74,19 +74,28 @@
 - [ ] 5.0 Develop Reading Interface and Navigation
   - [x] 5.1 Create ChapterReader component with scrollable text area
   - [x] 5.2 Implement chapter navigation (previous/next buttons)
-  - [ ] 5.3 Add chapter progress display (e.g., "Chapter 3 of 12")
-  - [ ] 5.4 Create reading time calculation utility (2000-4000 words)
-  - [ ] 5.5 Display estimated reading time for each chapter
-  - [ ] 5.6 Add return to table of contents functionality
-  - [ ] 5.7 Implement keyboard navigation (arrow keys for chapter navigation)
-  - [ ] 5.8 Ensure full WCAG 2.1 AA accessibility compliance
-  - [ ] 5.9 Write unit tests for ChapterReader component and navigation
+  - [x] 5.3 Add chapter progress display (e.g., "Chapter 3 of 12")
+  - [x] 5.4 Create reading time calculation utility (2000-4000 words)
+  - [x] 5.5 Display estimated reading time for each chapter
+  - [x] 5.6 Add return to table of contents functionality
+  - [x] 5.7 Implement keyboard navigation (arrow keys for chapter navigation)
+  - [x] 5.8 Ensure full WCAG 2.1 AA accessibility compliance
+  - [x] 5.9 Write unit tests for ChapterReader component and navigation
 
-- [ ] 6.0 Implement Session Management and Data Persistence
-  - [ ] 6.1 Create session storage utilities for book persistence
-  - [ ] 6.2 Implement book state management (current page, reading progress)
-  - [ ] 6.3 Add support for multiple books per session
-  - [ ] 6.4 Create session data cleanup and memory management
-  - [ ] 6.5 Implement "clear session data" functionality
-  - [ ] 6.6 Add book list/history display for returning to previous books
-  - [ ] 6.7 Write unit tests for session storage and state management
+- [ ] 6.0 Integrate Components into Main Application
+  - [ ] 6.1 Create main application page with BookForm integration
+  - [ ] 6.2 Add state management for book generation and chapter navigation
+  - [ ] 6.3 Implement flow from BookForm → TableOfContents → ChapterReader
+  - [ ] 6.4 Add loading states and error handling for the complete flow
+  - [ ] 6.5 Create responsive layout for all screen sizes
+  - [ ] 6.6 Add navigation between different app states (form, TOC, reading)
+  - [ ] 6.7 Write integration tests for the complete user flow
+
+- [ ] 7.0 Implement Session Management and Data Persistence
+  - [ ] 7.1 Create session storage utilities for book persistence
+  - [ ] 7.2 Implement book state management (current page, reading progress)
+  - [ ] 7.3 Add support for multiple books per session
+  - [ ] 7.4 Create session data cleanup and memory management
+  - [ ] 7.5 Implement "clear session data" functionality
+  - [ ] 7.6 Add book list/history display for returning to previous books
+  - [ ] 7.7 Write unit tests for session storage and state management

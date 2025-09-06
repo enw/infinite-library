@@ -214,7 +214,8 @@ export default function ChapterReader({
             <p className="text-lg text-gray-600 mb-8">The requested chapter could not be found.</p>
             <button
               onClick={onReturnToTOC}
-              className="bg-black text-white px-6 py-3 font-bold hover:bg-gray-800 transition-colors"
+              className="bg-black text-white px-6 py-3 font-bold hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors"
+              aria-label="Return to table of contents"
             >
               Return to Table of Contents
             </button>
@@ -226,18 +227,26 @@ export default function ChapterReader({
 
   return (
     <div className="min-h-screen bg-white">
+      {/* Skip to main content link for screen readers */}
+      <a 
+        href="#main-content" 
+        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 bg-black text-white px-4 py-2 font-bold z-50"
+      >
+        Skip to main content
+      </a>
+      
       {/* Header */}
-      <header className="border-b-4 border-black bg-gray-50 p-4">
+      <header className="border-b-4 border-black bg-gray-50 p-4" role="banner">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-black">{currentChapter.title}</h1>
-            <p className="text-sm text-gray-600">
+            <h1 className="text-2xl font-bold text-black" id="chapter-title">{currentChapter.title}</h1>
+            <p className="text-sm text-gray-600" aria-describedby="chapter-title">
               Chapter {currentChapterIndex + 1} of {book.chapters.length} • {book.title}
             </p>
           </div>
           <button
             onClick={onReturnToTOC}
-            className="bg-black text-white px-4 py-2 font-bold hover:bg-gray-800 transition-colors"
+            className="bg-black text-white px-4 py-2 font-bold hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors"
             aria-label="Return to table of contents"
           >
             ← TOC
@@ -246,14 +255,24 @@ export default function ChapterReader({
       </header>
 
       {/* Navigation */}
-      <nav className="border-b-2 border-gray-300 bg-gray-100 p-4">
+      <nav className="border-b-2 border-gray-300 bg-gray-100 p-4" role="navigation" aria-label="Chapter navigation">
         {/* Reading Progress Bar */}
         <div className="max-w-4xl mx-auto mb-4">
           <div className="flex items-center justify-between text-xs text-gray-600 mb-2">
-            <span>Reading Progress</span>
-            <span>{Math.round(((currentChapterIndex + 1) / book.chapters.length) * 100)}%</span>
+            <span id="progress-label">Reading Progress</span>
+            <span aria-live="polite" aria-atomic="true">
+              {Math.round(((currentChapterIndex + 1) / book.chapters.length) * 100)}%
+            </span>
           </div>
-          <div className="w-full bg-gray-300 h-2 border border-gray-400">
+          <div 
+            className="w-full bg-gray-300 h-2 border border-gray-400"
+            role="progressbar"
+            aria-valuenow={currentChapterIndex + 1}
+            aria-valuemin={1}
+            aria-valuemax={book.chapters.length}
+            aria-labelledby="progress-label"
+            aria-valuetext={`Chapter ${currentChapterIndex + 1} of ${book.chapters.length}`}
+          >
             <div 
               className="bg-black h-full transition-all duration-300"
               style={{ width: `${((currentChapterIndex + 1) / book.chapters.length) * 100}%` }}
@@ -264,25 +283,27 @@ export default function ChapterReader({
           <button
             onClick={handlePreviousChapter}
             disabled={!hasPreviousChapter}
-            className={`px-4 py-2 font-bold transition-colors ${
+            className={`px-4 py-2 font-bold transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
               hasPreviousChapter
                 ? 'bg-black text-white hover:bg-gray-800'
                 : 'bg-gray-300 text-gray-500 cursor-not-allowed'
             }`}
-            aria-label="Previous chapter"
+            aria-label={`Previous chapter${hasPreviousChapter ? `: ${book.chapters[currentChapterIndex - 1]?.title}` : ' (unavailable)'}`}
           >
             ← Previous
           </button>
           
           <div className="text-center">
-            <span className="text-sm font-bold text-gray-700">
+            <span className="text-sm font-bold text-gray-700" aria-live="polite">
               {currentChapterIndex + 1} / {book.chapters.length}
             </span>
             <div className="mt-1">
+              <label htmlFor="chapter-select" className="sr-only">Jump to chapter</label>
               <select
+                id="chapter-select"
                 value={currentChapterId}
                 onChange={(e) => onChapterChange(e.target.value)}
-                className="text-xs bg-white border border-gray-300 px-2 py-1 font-bold text-gray-700 focus:outline-none focus:border-black"
+                className="text-xs bg-white border border-gray-300 px-2 py-1 font-bold text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:border-black"
                 aria-label="Jump to chapter"
               >
                 {book.chapters.map((chapter, index) => (
@@ -297,12 +318,12 @@ export default function ChapterReader({
           <button
             onClick={handleNextChapter}
             disabled={!hasNextChapter}
-            className={`px-4 py-2 font-bold transition-colors ${
+            className={`px-4 py-2 font-bold transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
               hasNextChapter
                 ? 'bg-black text-white hover:bg-gray-800'
                 : 'bg-gray-300 text-gray-500 cursor-not-allowed'
             }`}
-            aria-label="Next chapter"
+            aria-label={`Next chapter${hasNextChapter ? `: ${book.chapters[currentChapterIndex + 1]?.title}` : ' (unavailable)'}`}
           >
             Next →
           </button>
@@ -310,21 +331,22 @@ export default function ChapterReader({
       </nav>
 
       {/* Main Content */}
-      <main className="max-w-4xl mx-auto p-8">
+      <main id="main-content" className="max-w-4xl mx-auto p-8" role="main">
         {isLoading && (
-          <div className="text-center py-12">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-black mb-4"></div>
+          <div className="text-center py-12" role="status" aria-live="polite">
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-black mb-4" aria-hidden="true"></div>
             <p className="text-lg font-bold text-gray-700">Generating chapter content...</p>
           </div>
         )}
 
         {error && (
-          <div className="bg-red-50 border-2 border-red-300 p-6 mb-8">
+          <div className="bg-red-50 border-2 border-red-300 p-6 mb-8" role="alert" aria-live="assertive">
             <h2 className="text-xl font-bold text-red-800 mb-2">Error</h2>
             <p className="text-red-700 mb-4">{error}</p>
             <button
               onClick={generateChapterContent}
-              className="bg-red-600 text-white px-4 py-2 font-bold hover:bg-red-700 transition-colors"
+              className="bg-red-600 text-white px-4 py-2 font-bold hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition-colors"
+              aria-label="Retry generating chapter content"
             >
               Retry
             </button>
@@ -334,7 +356,7 @@ export default function ChapterReader({
         {chapterContent && !isLoading && (
           <div className="space-y-8">
             {/* Chapter Content */}
-            <div className="prose prose-lg max-w-none">
+            <article className="prose prose-lg max-w-none">
               <div 
                 className="whitespace-pre-wrap leading-relaxed text-gray-900"
                 style={{ 
@@ -344,44 +366,48 @@ export default function ChapterReader({
                   border: '2px solid #e5e7eb',
                   borderRadius: '0'
                 }}
+                role="region"
+                aria-label="Chapter content"
+                tabIndex={0}
               >
                 {chapterContent.content}
               </div>
-            </div>
+            </article>
 
             {/* Chapter Stats */}
-            <div className="bg-gray-50 border-2 border-gray-300 p-6">
-              <h3 className="text-lg font-bold text-black mb-4">Chapter Statistics</h3>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+            <section className="bg-gray-50 border-2 border-gray-300 p-6" aria-labelledby="stats-heading">
+              <h3 id="stats-heading" className="text-lg font-bold text-black mb-4">Chapter Statistics</h3>
+              <dl className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                 <div>
-                  <span className="font-bold text-gray-700">Word Count:</span>
-                  <span className="ml-2 text-gray-900">{chapterContent.wordCount.toLocaleString()}</span>
+                  <dt className="font-bold text-gray-700">Word Count:</dt>
+                  <dd className="ml-2 text-gray-900">{chapterContent.wordCount.toLocaleString()}</dd>
                 </div>
                 <div>
-                  <span className="font-bold text-gray-700">Reading Time:</span>
-                  <span className="ml-2 text-gray-900">{calculateReadingTime(chapterContent.wordCount)} min</span>
+                  <dt className="font-bold text-gray-700">Reading Time:</dt>
+                  <dd className="ml-2 text-gray-900">{calculateReadingTime(chapterContent.wordCount)} min</dd>
                 </div>
                 {chapterContent.qualityScore && (
                   <div>
-                    <span className="font-bold text-gray-700">Quality Score:</span>
-                    <span className="ml-2 text-gray-900">{(chapterContent.qualityScore * 100).toFixed(0)}%</span>
+                    <dt className="font-bold text-gray-700">Quality Score:</dt>
+                    <dd className="ml-2 text-gray-900">{(chapterContent.qualityScore * 100).toFixed(0)}%</dd>
                   </div>
                 )}
                 {chapterContent.appropriatenessScore && (
                   <div>
-                    <span className="font-bold text-gray-700">Appropriateness:</span>
-                    <span className="ml-2 text-gray-900">{(chapterContent.appropriatenessScore * 100).toFixed(0)}%</span>
+                    <dt className="font-bold text-gray-700">Appropriateness:</dt>
+                    <dd className="ml-2 text-gray-900">{(chapterContent.appropriatenessScore * 100).toFixed(0)}%</dd>
                   </div>
                 )}
-              </div>
-            </div>
+              </dl>
+            </section>
 
             {/* Content Validation Feedback */}
             {(chapterContent.suggestions?.length || chapterContent.warnings?.length || chapterContent.strengths?.length) && (
-              <div className="space-y-4">
+              <section className="space-y-4" aria-labelledby="feedback-heading">
+                <h3 id="feedback-heading" className="sr-only">Content Quality Feedback</h3>
                 {chapterContent.strengths && chapterContent.strengths.length > 0 && (
-                  <div className="bg-green-50 border-2 border-green-300 p-4">
-                    <h4 className="font-bold text-green-800 mb-2">Strengths</h4>
+                  <div className="bg-green-50 border-2 border-green-300 p-4" role="region" aria-labelledby="strengths-heading">
+                    <h4 id="strengths-heading" className="font-bold text-green-800 mb-2">Strengths</h4>
                     <ul className="list-disc list-inside text-green-700 space-y-1">
                       {chapterContent.strengths.map((strength, index) => (
                         <li key={index}>{strength}</li>
@@ -391,8 +417,8 @@ export default function ChapterReader({
                 )}
 
                 {chapterContent.warnings && chapterContent.warnings.length > 0 && (
-                  <div className="bg-yellow-50 border-2 border-yellow-300 p-4">
-                    <h4 className="font-bold text-yellow-800 mb-2">Warnings</h4>
+                  <div className="bg-yellow-50 border-2 border-yellow-300 p-4" role="region" aria-labelledby="warnings-heading">
+                    <h4 id="warnings-heading" className="font-bold text-yellow-800 mb-2">Warnings</h4>
                     <ul className="list-disc list-inside text-yellow-700 space-y-1">
                       {chapterContent.warnings.map((warning, index) => (
                         <li key={index}>{warning}</li>
@@ -402,8 +428,8 @@ export default function ChapterReader({
                 )}
 
                 {chapterContent.suggestions && chapterContent.suggestions.length > 0 && (
-                  <div className="bg-blue-50 border-2 border-blue-300 p-4">
-                    <h4 className="font-bold text-blue-800 mb-2">Suggestions</h4>
+                  <div className="bg-blue-50 border-2 border-blue-300 p-4" role="region" aria-labelledby="suggestions-heading">
+                    <h4 id="suggestions-heading" className="font-bold text-blue-800 mb-2">Suggestions</h4>
                     <ul className="list-disc list-inside text-blue-700 space-y-1">
                       {chapterContent.suggestions.map((suggestion, index) => (
                         <li key={index}>{suggestion}</li>
@@ -411,30 +437,32 @@ export default function ChapterReader({
                     </ul>
                   </div>
                 )}
-              </div>
+              </section>
             )}
           </div>
         )}
       </main>
 
       {/* Footer Navigation */}
-      <footer className="border-t-4 border-black bg-gray-50 p-4 mt-8">
+      <footer className="border-t-4 border-black bg-gray-50 p-4 mt-8" role="contentinfo">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <button
             onClick={handlePreviousChapter}
             disabled={!hasPreviousChapter}
-            className={`px-6 py-3 font-bold transition-colors ${
+            className={`px-6 py-3 font-bold transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
               hasPreviousChapter
                 ? 'bg-black text-white hover:bg-gray-800'
                 : 'bg-gray-300 text-gray-500 cursor-not-allowed'
             }`}
+            aria-label={`Previous chapter${hasPreviousChapter ? `: ${book.chapters[currentChapterIndex - 1]?.title}` : ' (unavailable)'}`}
           >
             ← Previous Chapter
           </button>
           
           <button
             onClick={onReturnToTOC}
-            className="bg-gray-600 text-white px-6 py-3 font-bold hover:bg-gray-700 transition-colors"
+            className="bg-gray-600 text-white px-6 py-3 font-bold hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors"
+            aria-label="Return to table of contents"
           >
             Table of Contents
           </button>
@@ -442,11 +470,12 @@ export default function ChapterReader({
           <button
             onClick={handleNextChapter}
             disabled={!hasNextChapter}
-            className={`px-6 py-3 font-bold transition-colors ${
+            className={`px-6 py-3 font-bold transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
               hasNextChapter
                 ? 'bg-black text-white hover:bg-gray-800'
                 : 'bg-gray-300 text-gray-500 cursor-not-allowed'
             }`}
+            aria-label={`Next chapter${hasNextChapter ? `: ${book.chapters[currentChapterIndex + 1]?.title}` : ' (unavailable)'}`}
           >
             Next Chapter →
           </button>

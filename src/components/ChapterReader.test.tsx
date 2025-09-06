@@ -154,14 +154,14 @@ describe('ChapterReader', () => {
       />
     )
 
-    // Test previous chapter button
-    const prevButton = screen.getByLabelText('Previous chapter')
-    fireEvent.click(prevButton)
+    // Test previous chapter button (navigation bar)
+    const prevButtons = screen.getAllByLabelText('Previous chapter: Introduction to Steam Power')
+    fireEvent.click(prevButtons[0]) // Use first button (navigation bar)
     expect(mockOnChapterChange).toHaveBeenCalledWith('chapter-1')
 
-    // Test next chapter button
-    const nextButton = screen.getByLabelText('Next chapter')
-    fireEvent.click(nextButton)
+    // Test next chapter button (navigation bar)
+    const nextButtons = screen.getAllByLabelText('Next chapter: Industrial Applications')
+    fireEvent.click(nextButtons[0]) // Use first button (navigation bar)
     expect(mockOnChapterChange).toHaveBeenCalledWith('chapter-3')
   })
 
@@ -175,8 +175,8 @@ describe('ChapterReader', () => {
       />
     )
 
-    const prevButton = screen.getByLabelText('Previous chapter')
-    expect(prevButton).toBeDisabled()
+    const prevButtons = screen.getAllByLabelText('Previous chapter (unavailable)')
+    expect(prevButtons[0]).toBeDisabled() // Check first button (navigation bar)
 
     // Test last chapter
     rerender(
@@ -189,8 +189,8 @@ describe('ChapterReader', () => {
     )
 
     // Find the footer next button specifically
-    const footerNextButton = screen.getByText('Next Chapter →')
-    expect(footerNextButton).toBeDisabled()
+    const nextButtons = screen.getAllByLabelText('Next chapter (unavailable)')
+    expect(nextButtons[0]).toBeDisabled() // Check first button (navigation bar)
   })
 
   it('handles keyboard navigation', () => {
