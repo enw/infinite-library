@@ -52,15 +52,15 @@
   - [x] 2.7 Add "Generate Table of Contents" button with loading state
   - [x] 2.8 Write comprehensive unit tests for BookForm component
 
-- [ ] 3.0 Build Table of Contents Generation System
+- [x] 3.0 Build Table of Contents Generation System
   - [x] 3.1 Create LLM client supporting both Ollama and OpenAI-compatible APIs
   - [x] 3.2 Implement prompt engineering system with era-specific context
   - [x] 3.3 Build API route `/api/generate-toc` for table of contents generation
-  - [ ] 3.4 Create TableOfContents component to display generated chapters
-  - [ ] 3.5 Add book metadata display (era, subject, length) alongside TOC
-  - [ ] 3.6 Implement clickable chapter titles for content generation
-  - [ ] 3.7 Add loading states and error handling for TOC generation
-  - [ ] 3.8 Write unit tests for LLM client and TOC generation API
+  - [x] 3.4 Create TableOfContents component to display generated chapters
+  - [x] 3.5 Add book metadata display (era, subject, length) alongside TOC
+  - [x] 3.6 Implement clickable chapter titles for content generation
+  - [x] 3.7 Add loading states and error handling for TOC generation
+  - [x] 3.8 Write unit tests for LLM client and TOC generation API
 
 - [ ] 4.0 Create Chapter Content Generation with Streaming
   - [ ] 4.1 Build streaming API route `/api/generate-chapter` with real-time text output
