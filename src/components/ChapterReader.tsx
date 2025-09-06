@@ -60,8 +60,8 @@ export default function ChapterReader({
         body: JSON.stringify({
           chapterId: currentChapter.id,
           title: currentChapter.title,
-          era: book.era,
-          subject: book.subject
+          era: book.metadata.era,
+          subject: book.metadata.subject
         })
       })
 
@@ -76,7 +76,17 @@ export default function ChapterReader({
       const reader = response.body.getReader()
       const decoder = new TextDecoder()
       let accumulatedContent = ''
-      let finalValidation: any = null
+      let finalValidation: {
+        isValid: boolean;
+        issues?: string[];
+        wordCount?: number;
+        qualityScore?: number;
+        appropriatenessScore?: number;
+        suggestions?: string[];
+        warnings?: string[];
+        strengths?: string[];
+        feedback?: string;
+      } | null = null
 
       try {
         while (true) {
@@ -241,7 +251,7 @@ export default function ChapterReader({
           <div>
             <h1 className="text-2xl font-bold text-black" id="chapter-title">{currentChapter.title}</h1>
             <p className="text-sm text-gray-600" aria-describedby="chapter-title">
-              Chapter {currentChapterIndex + 1} of {book.tableOfContents.length} • {book.title}
+              Chapter {currentChapterIndex + 1} of {book.tableOfContents.length} • {book.metadata.subject}
             </p>
           </div>
           <button

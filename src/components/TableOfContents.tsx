@@ -69,8 +69,8 @@ export default function TableOfContents({
         body: JSON.stringify({
           chapterId: chapter.id,
           title: chapter.title,
-          era: book.era,
-          subject: book.subject
+          era: book.metadata.era,
+          subject: book.metadata.subject
         })
       })
 
@@ -173,19 +173,19 @@ export default function TableOfContents({
       {/* Book Metadata */}
       <div className="card">
         <div className="border-b-2 border-black pb-4 mb-4">
-          <h1 className="text-2xl font-bold mb-2">{book.title}</h1>
+          <h1 className="text-2xl font-bold mb-2">{book.metadata.subject}</h1>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
             <div>
               <span className="font-semibold">Era:</span>
-              <span className="ml-2">{formatEra(book.era)} ({book.era}s)</span>
+              <span className="ml-2">{formatEra(book.metadata.era)} ({book.metadata.era}s)</span>
             </div>
             <div>
               <span className="font-semibold">Subject:</span>
-              <span className="ml-2">{book.subject}</span>
+              <span className="ml-2">{book.metadata.subject}</span>
             </div>
             <div>
               <span className="font-semibold">Length:</span>
-              <span className="ml-2">{getLengthDescription(book.length)}</span>
+              <span className="ml-2">{getLengthDescription(book.metadata.length)}</span>
             </div>
           </div>
         </div>
@@ -218,8 +218,8 @@ export default function TableOfContents({
                     </h3>
                     <p className="text-sm text-gray-600 mb-2">{chapter.description}</p>
                     <div className="flex items-center space-x-4 text-xs text-gray-500">
-                      <span>{chapter.wordCount.toLocaleString()} words</span>
-                      <span>{chapter.estimatedReadingTime} min read</span>
+                      <span>{chapter.wordCount?.toLocaleString() || '0'} words</span>
+                      <span>{chapter.estimatedReadingTime || '0'} min read</span>
                     </div>
                   </div>
                   <div className="ml-4">

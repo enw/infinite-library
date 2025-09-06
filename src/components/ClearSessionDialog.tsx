@@ -38,7 +38,7 @@ export default function ClearSessionDialog({
   onConfirm 
 }: ClearSessionDialogProps) {
   const { getCleanupStats, exportSession } = useBookContext();
-  const [stats, setStats] = useState<any>(null);
+  const [stats, setStats] = useState<import('../lib/session-storage').CleanupStats | null>(null);
   const [selectedAction, setSelectedAction] = useState<ClearAction | null>(null);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [exportBeforeClear, setExportBeforeClear] = useState(true);

@@ -38,6 +38,23 @@ export interface CleanupPolicy {
   compressionEnabled: boolean;
 }
 
+export interface CleanupStats {
+  totalBooks: number;
+  completedBooks: number;
+  incompleteBooks: number;
+  totalChapters: number;
+  completedChapters: number;
+  totalContentSize: number;
+  oldestBookAge: number;
+  newestBookAge: number;
+  estimatedSavings: {
+    clearCompleted: number;
+    clearOld24h: number;
+    clearOld7d: number;
+    clearAll: number;
+  };
+}
+
 export class SessionStorage {
   private static readonly STORAGE_KEY = 'infinite-library-session';
   private static readonly CLEANUP_KEY = 'infinite-library-cleanup';
@@ -331,22 +348,7 @@ export class SessionStorage {
   /**
    * Get detailed cleanup statistics
    */
-  static getCleanupStats(): {
-    totalBooks: number;
-    completedBooks: number;
-    incompleteBooks: number;
-    totalChapters: number;
-    completedChapters: number;
-    totalContentSize: number;
-    oldestBookAge: number;
-    newestBookAge: number;
-    estimatedSavings: {
-      clearCompleted: number;
-      clearOld24h: number;
-      clearOld7d: number;
-      clearAll: number;
-    };
-  } {
+  static getCleanupStats(): CleanupStats {
     const data = this.getSessionData();
     const stats = this.getMemoryStats();
     
@@ -653,7 +655,7 @@ export class SessionStorage {
         if (!chapter.content) return chapter;
 
         // Simple compression: remove extra whitespace and compress repeated characters
-        let compressed = chapter.content
+        const compressed = chapter.content
           .replace(/\s+/g, ' ') // Replace multiple whitespace with single space
           .replace(/\n\s*\n/g, '\n\n') // Replace multiple newlines with double newline
           .trim();

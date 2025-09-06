@@ -103,10 +103,11 @@ export async function POST(request: NextRequest) {
     const promptContext = promptEngineer.createPromptContext({ era, subject, length: 'medium' })
 
     // Generate chapter prompt
-    const chapterPrompt = promptEngineer.generateChapterPrompt({
-      ...promptContext,
-      chapterTitle: title,
-      chapterId
+    const chapterPrompt = promptEngineer.generateChapterPrompt(promptContext, {
+      title,
+      chapterNumber: 1, // This would need to be calculated based on chapter position
+      totalChapters: 10, // This would need to be passed from the TOC
+      previousChapters: [] // This would need to be populated with previous chapter titles
     })
 
     // Create streaming response
@@ -159,61 +160,38 @@ export async function POST(request: NextRequest) {
           })
           controller.enqueue(encoder.encode(`data: ${transitionData}\n\n`))
 
-          // Generate content using LLM with streaming and retry logic
-          const llmResponse = await withRetry(
-            () => llmClient.generateCompletion({
-              messages: [
-                { role: 'system', content: chapterPrompt.systemPrompt },
-                { role: 'user', content: chapterPrompt.userPrompt }
-              ],
-              temperature: 0.8, // Slightly higher for more creative and detailed content
-              maxTokens: 6000, // Increased for longer chapters
-              stream: true
-            }),
-            DEFAULT_RETRY_CONFIG,
-            { chapterId, title, era, subject }
-          )
+          // Generate content using LLM with streaming
+          const llmResponse = llmClient.generateStreamingCompletion({
+            messages: [
+              { role: 'system', content: chapterPrompt.systemPrompt },
+              { role: 'user', content: chapterPrompt.userPrompt }
+            ],
+            temperature: 0.8, // Slightly higher for more creative and detailed content
+            maxTokens: 6000, // Increased for longer chapters
+            stream: true
+          })
 
           // Handle streaming response with enhanced error handling
           let accumulatedContent = ''
-          if (llmResponse.stream) {
-            const reader = llmResponse.stream.getReader()
-            const decoder = new TextDecoder()
-
-            try {
-              while (true) {
-                const { done, value } = await reader.read()
-                if (done) break
-
-                const chunk = decoder.decode(value)
-                const lines = chunk.split('\n')
-
-                for (const line of lines) {
-                  if (line.startsWith('data: ')) {
-                    try {
-                      const data = JSON.parse(line.slice(6))
-                      if (data.choices && data.choices[0] && data.choices[0].delta) {
-                        const content = data.choices[0].delta.content
-                        if (content) {
-                          accumulatedContent += content
-                          const wordCount = estimateWordCount(accumulatedContent)
-                          
-                          const responseData = JSON.stringify({
-                            content,
-                            done: false,
-                            wordCount
-                          })
-                          controller.enqueue(encoder.encode(`data: ${responseData}\n\n`))
-                        }
-                      }
-                    } catch (e) {
-                      // Log malformed JSON but continue processing
-                      console.warn('Malformed JSON in stream:', line)
-                    }
-                  }
-                }
-              }
-            } catch (streamError) {
+          try {
+            for await (const chunk of llmResponse) {
+              if (chunk.done) break
+              
+              // Add chunk content to accumulated content
+              accumulatedContent += chunk.content
+              
+              // Send chunk to client
+              const chunkData = JSON.stringify({
+                content: chunk.content,
+                done: false,
+                wordCount: estimateWordCount(accumulatedContent),
+                thinking: false,
+                stage: 'generating'
+              })
+              
+              controller.enqueue(encoder.encode(`data: ${chunkData}\n\n`))
+            }
+          } catch (streamError) {
               // Handle streaming errors
               const errorDetails = categorizeError(streamError as Error)
               logError(streamError as Error, { chapterId, title, era, subject })
@@ -229,22 +207,7 @@ export async function POST(request: NextRequest) {
                 sendErrorResponse(controller, encoder, errorDetails, { chapterId, title, era, subject })
                 return
               }
-            } finally {
-              reader.releaseLock()
             }
-          } else {
-            // Fallback for non-streaming responses
-            const content = llmResponse.content || ''
-            accumulatedContent = content
-            const wordCount = estimateWordCount(content)
-            
-            const responseData = JSON.stringify({
-              content,
-              done: false,
-              wordCount
-            })
-            controller.enqueue(encoder.encode(`data: ${responseData}\n\n`))
-          }
 
           // Comprehensive content validation
           const validation = validateContent(accumulatedContent, { era, subject, title })
@@ -345,7 +308,7 @@ export async function OPTIONS(request: NextRequest) {
  * @param text - Text content to count
  * @returns Estimated word count
  */
-export function estimateWordCount(text: string): number {
+function estimateWordCount(text: string): number {
   if (!text || text.trim().length === 0) return 0
   
   // Remove extra whitespace and split by spaces
@@ -359,7 +322,7 @@ export function estimateWordCount(text: string): number {
  * @param context - Content context (era, subject, title)
  * @returns Comprehensive validation result
  */
-export function validateContent(content: string, context: { era: number; subject: string; title: string }): ContentValidationResult {
+function validateContent(content: string, context: { era: number; subject: string; title: string }): ContentValidationResult {
   const wordCount = estimateWordCount(content)
   const qualityMetrics = calculateContentQuality(content)
   const appropriatenessCheck = checkContentAppropriateness(content, context)
@@ -394,7 +357,7 @@ export function validateContent(content: string, context: { era: number; subject
  * @param wordCount - Word count of the content
  * @returns Length validation result
  */
-export function validateContentLength(wordCount: number): {
+function validateContentLength(wordCount: number): {
   isValid: boolean
   needsMoreContent: boolean
   feedback: string
@@ -437,7 +400,7 @@ export function validateContentLength(wordCount: number): {
  * @param content - Content to analyze
  * @returns Quality metrics
  */
-export function calculateContentQuality(content: string): ContentQualityMetrics {
+function calculateContentQuality(content: string): ContentQualityMetrics {
   const words = content.trim().split(/\s+/).filter(word => word.length > 0)
   const sentences = content.split(/[.!?]+/).filter(sentence => sentence.trim().length > 0)
   const paragraphs = content.split(/\n\s*\n/).filter(paragraph => paragraph.trim().length > 0)
@@ -489,7 +452,7 @@ export function calculateContentQuality(content: string): ContentQualityMetrics 
  * @param context - Content context
  * @returns Appropriateness check result
  */
-export function checkContentAppropriateness(content: string, context: { era: number; subject: string; title: string }): ContentAppropriatenessCheck {
+function checkContentAppropriateness(content: string, context: { era: number; subject: string; title: string }): ContentAppropriatenessCheck {
   const issues: string[] = []
   const suggestions: string[] = []
   

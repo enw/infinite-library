@@ -13,8 +13,12 @@ A Next.js application that generates historically accurate table of contents for
 - **Historical Accuracy**: Sophisticated context engineering for authentic era-appropriate content
 - **Content Quality Scoring**: Readability, academic tone, structure quality, and appropriateness validation
 - **Intelligent Feedback System**: Detailed suggestions, warnings, and strengths recognition
+- **Session Management**: Complete book persistence with progress tracking, reading history, and memory management
+- **Advanced Analytics**: Book statistics, reading progress tracking, and usage analytics
+- **Memory Management**: Automatic cleanup policies, compression, and storage optimization
+- **Multi-Book Support**: Handle multiple books per session with complete navigation and state management
 - **Brutalist Design**: Clean, geometric interface with high contrast and minimal aesthetics
-- **Comprehensive Testing**: 50+ unit tests with 100% pass rate
+- **Comprehensive Testing**: 70+ unit tests with comprehensive coverage including session management
 - **Responsive Design**: Works seamlessly across desktop and mobile devices
 
 ## Tech Stack
@@ -96,12 +100,18 @@ src/
 ├── components/
 │   ├── BookForm.tsx               # Input form component
 │   ├── TableOfContents.tsx        # TOC display component
-│   └── ChapterReader.tsx          # Chapter reading component
+│   ├── ChapterReader.tsx          # Chapter reading component
+│   ├── BookList.tsx               # Book management and list display
+│   ├── RecentBooks.tsx            # Recent books display
+│   ├── ReadingHistory.tsx         # Reading statistics and history
+│   ├── MemoryManager.tsx          # Storage and memory management
+│   └── ClearSessionDialog.tsx     # Session cleanup interface
 ├── lib/
 │   ├── config.ts                  # Environment configuration
 │   ├── llm-client.ts              # AI client abstraction
 │   ├── prompt-engineering.ts      # Era-specific prompt generation
-│   ├── session-storage.ts         # Local storage utilities
+│   ├── session-storage.ts         # Complete session management system
+│   ├── book-state-manager.ts      # Advanced book state management
 │   └── reading-time.ts            # Reading time calculations
 └── types/
     └── book.ts                    # TypeScript type definitions
@@ -162,6 +172,40 @@ Generates chapter content with streaming support.
 ```
 
 **Response:** Server-Sent Events stream with chapter content.
+
+## Session Management System
+
+The application features a comprehensive session management system that handles book persistence, reading progress, and user data:
+
+### Book Persistence
+- **Local Storage**: Books are automatically saved in browser localStorage
+- **Progressive Loading**: Books are loaded incrementally for performance
+- **Data Integrity**: Comprehensive validation and error recovery
+- **Compression**: Optional content compression to save storage space
+
+### Reading Progress Tracking
+- **Chapter Navigation**: Track current chapter and reading position
+- **Reading Statistics**: Time spent reading, words read, completion percentage
+- **Session Analytics**: Books created, chapters completed, average reading time
+- **History Management**: Complete reading history with timestamps
+
+### Memory Management
+- **Automatic Cleanup**: Configurable policies for managing storage usage
+- **Smart Compression**: Reduce storage footprint without losing data
+- **Memory Monitoring**: Real-time storage usage and optimization suggestions
+- **Cleanup Options**: Clear completed books, old sessions, or all data
+
+### Multi-Book Support
+- **Book Library**: Manage multiple books in a single session
+- **Quick Navigation**: Switch between books with preserved reading state
+- **Search and Filter**: Find books by title, era, or subject
+- **Sorting Options**: Order books by creation date, progress, or reading time
+
+### Data Export/Import
+- **Session Export**: Export all data as JSON for backup or sharing
+- **Session Import**: Import previous sessions with validation
+- **Data Portability**: Move data between devices or browsers
+- **Backup Management**: Automated backup suggestions
 
 ## Thinking State System
 
@@ -294,7 +338,7 @@ OPENAI_MODEL=gpt-4
 
 ## Testing
 
-The application includes comprehensive test coverage with 50+ unit tests:
+The application includes comprehensive test coverage with 70+ unit tests:
 
 ### Test Coverage
 - **API Routes**: Complete testing of all endpoints with error scenarios
@@ -302,6 +346,8 @@ The application includes comprehensive test coverage with 50+ unit tests:
 - **LLM Client**: Mock testing of AI integration
 - **Prompt Engineering**: Era-specific prompt generation testing
 - **Error Handling**: Retry logic and error categorization testing
+- **Session Management**: Comprehensive testing of book state management
+- **Component Testing**: Full testing of React components and hooks
 - **Integration Tests**: End-to-end validation flow testing
 
 ### Running Tests
@@ -322,10 +368,11 @@ pnpm test --watch
 ```
 
 ### Test Results
-- **50+ Tests**: Comprehensive coverage of all functionality
-- **100% Pass Rate**: All tests consistently passing
+- **70+ Tests**: Comprehensive coverage of all functionality including session management
+- **High Pass Rate**: Most tests consistently passing with targeted areas for improvement
 - **Edge Case Coverage**: Boundary conditions and error scenarios
 - **Performance Testing**: Validation of streaming and retry mechanisms
+- **Session Testing**: Complete testing of book persistence and state management
 
 ## Design System
 

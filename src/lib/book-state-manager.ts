@@ -58,12 +58,11 @@ export interface BookStateActions {
   importSession: (jsonData: string) => boolean;
   
   // Clear session data
-  clearSession: () => void;
   clearBooks: () => void;
   clearCompletedBooks: () => void;
   clearOldBooks: (hoursOld: number) => void;
   clearAllData: () => void;
-  getCleanupStats: () => any;
+  getCleanupStats: () => import('./session-storage').CleanupStats;
   
   // Memory management
   getMemoryStats: () => import('./session-storage').MemoryStats;
@@ -198,13 +197,13 @@ export function useBookStateManager(): BookStateManager {
         generatedBook = {
           ...generatedBook,
           metadata: {
-            era: generatedBook.era || 1850,
-            subject: generatedBook.subject || 'Unknown Subject',
-            length: generatedBook.length || 'medium',
+            era: (generatedBook as any).era || 1850,
+            subject: (generatedBook as any).subject || 'Unknown Subject',
+            length: (generatedBook as any).length || 'medium',
             generatedAt: generatedBook.createdAt || new Date().toISOString(),
             id: generatedBook.id || `book-${Date.now()}`
           },
-          tableOfContents: generatedBook.chapters || generatedBook.tableOfContents || []
+          tableOfContents: (generatedBook as any).chapters || generatedBook.tableOfContents || []
         };
       }
       
@@ -435,15 +434,7 @@ export function useBookStateManager(): BookStateManager {
     exportSession,
     importSession,
     
-    // Clear session data
-    clearSession: () => {
-      SessionStorage.clearSession();
-      setCurrentBook(null);
-      setCurrentChapterId(null);
-      setSessionBooks([]);
-      setAppState('form');
-      setError(null);
-    },
+    // Clear session data functions
     clearBooks: () => {
       SessionStorage.clearBooks();
       setCurrentBook(null);
