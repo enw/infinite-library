@@ -192,7 +192,7 @@ export default function TableOfContents({
         
         <div className="text-sm text-gray-600">
           <p>Generated on {new Date(book.createdAt).toLocaleDateString()}</p>
-          <p>{book.chapters.length} chapters • Estimated reading time: {book.chapters.reduce((total, chapter) => total + chapter.readingTime, 0)} minutes</p>
+          <p>{book.tableOfContents.length} chapters • Estimated reading time: {book.tableOfContents.reduce((total, chapter) => total + (chapter.estimatedReadingTime || 0), 0)} minutes</p>
         </div>
       </div>
 
@@ -203,7 +203,7 @@ export default function TableOfContents({
         </h2>
         
         <div className="space-y-2">
-          {book.chapters.map((chapter, index) => (
+          {book.tableOfContents.map((chapter, index) => (
             <div key={chapter.id} className="border border-gray-300">
               <button
                 onClick={() => handleChapterClick(chapter)}
@@ -219,7 +219,7 @@ export default function TableOfContents({
                     <p className="text-sm text-gray-600 mb-2">{chapter.description}</p>
                     <div className="flex items-center space-x-4 text-xs text-gray-500">
                       <span>{chapter.wordCount.toLocaleString()} words</span>
-                      <span>{chapter.readingTime} min read</span>
+                      <span>{chapter.estimatedReadingTime} min read</span>
                     </div>
                   </div>
                   <div className="ml-4">
@@ -286,16 +286,16 @@ export default function TableOfContents({
         <div className="flex flex-wrap gap-4">
           <button
             onClick={() => {
-              const allExpanded = book.chapters.every(chapter => expandedChapters.has(chapter.id))
+              const allExpanded = book.tableOfContents.every(chapter => expandedChapters.has(chapter.id))
               if (allExpanded) {
                 setExpandedChapters(new Set())
               } else {
-                setExpandedChapters(new Set(book.chapters.map(chapter => chapter.id)))
+                setExpandedChapters(new Set(book.tableOfContents.map(chapter => chapter.id)))
               }
             }}
             className="btn-secondary"
           >
-            {book.chapters.every(chapter => expandedChapters.has(chapter.id)) 
+            {book.tableOfContents.every(chapter => expandedChapters.has(chapter.id)) 
               ? 'Collapse All' 
               : 'Expand All'
             }
@@ -304,14 +304,14 @@ export default function TableOfContents({
           <button
             onClick={() => {
               // Generate all chapters
-              book.chapters.forEach(chapter => {
+              book.tableOfContents.forEach(chapter => {
                 if (!chapterContent[chapter.id]) {
                   generateChapterContent(chapter)
                 }
               })
             }}
             className="btn-primary"
-            disabled={book.chapters.some(chapter => chapterContent[chapter.id]?.isLoading)}
+            disabled={book.tableOfContents.some(chapter => chapterContent[chapter.id]?.isLoading)}
           >
             Generate All Chapters
           </button>

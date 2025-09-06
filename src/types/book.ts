@@ -16,6 +16,7 @@ export type BookMetadata = {
 export type Chapter = {
   id: string;
   title: string;
+  description?: string; // Chapter description/summary
   content?: string; // Optional - only present after generation
   wordCount?: number; // Calculated after content generation
   estimatedReadingTime?: number; // In minutes

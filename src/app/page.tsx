@@ -35,7 +35,29 @@ export default function Home() {
         throw new Error(errorData.error || 'Failed to generate table of contents')
       }
 
-      const generatedBook: Book = await response.json()
+      const responseData = await response.json()
+      let generatedBook: Book = responseData.data || responseData
+      
+      // Handle backward compatibility - if the book doesn't have metadata, create it
+      if (generatedBook && !generatedBook.metadata) {
+        generatedBook = {
+          ...generatedBook,
+          metadata: {
+            era: generatedBook.era || 1850,
+            subject: generatedBook.subject || 'Unknown Subject',
+            length: generatedBook.length || 'medium',
+            generatedAt: generatedBook.createdAt || new Date().toISOString(),
+            id: generatedBook.id || `book-${Date.now()}`
+          },
+          tableOfContents: generatedBook.chapters || generatedBook.tableOfContents || []
+        }
+      }
+      
+      // Validate book structure
+      if (!generatedBook || !generatedBook.metadata) {
+        throw new Error('Invalid book data received from server')
+      }
+      
       setBook(generatedBook)
       setAppState('toc')
       setGenerationStatus('idle')
@@ -93,7 +115,7 @@ export default function Home() {
           <div className="flex-1 min-w-0">
             <h1 className="text-2xl sm:text-3xl font-bold text-black">Table of Contents</h1>
             <p className="text-base sm:text-lg text-gray-600 mt-1 break-words">
-              {book.metadata.subject} • {book.metadata.era}s • {book.metadata.length} length
+              {book.metadata?.subject || 'Unknown Subject'} • {book.metadata?.era || 'Unknown Era'}s • {book.metadata?.length || 'Unknown Length'} length
             </p>
           </div>
           <div className="flex gap-3 w-full sm:w-auto">

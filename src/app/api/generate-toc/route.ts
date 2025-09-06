@@ -42,16 +42,18 @@ export async function POST(request: NextRequest) {
     // Parse the generated content to extract chapters
     const chapters = parseTOCResponse(llmResponse.content, promptContext)
     
-    // Create book object
+    // Create book object with correct structure
     const book: Book = {
       id: `book-${Date.now()}`,
-      title: `${subject} in the ${promptContext.era.name} Era: A Comprehensive Study`,
-      era,
-      subject,
-      length,
-      chapters,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
+      metadata: {
+        era,
+        subject,
+        length,
+        generatedAt: new Date().toISOString(),
+        id: `book-${Date.now()}`
+      },
+      tableOfContents: chapters,
+      createdAt: new Date().toISOString()
     }
 
     return NextResponse.json({ success: true, data: book })
@@ -152,7 +154,7 @@ function parseTOCResponse(content: string, context: any): Chapter[] {
           title: currentChapter.title,
           description: currentChapter.description || generateDefaultDescription(currentChapter.title, context),
           wordCount: estimateWordCount(context.bookLength),
-          readingTime: estimateReadingTime(estimateWordCount(context.bookLength))
+          estimatedReadingTime: estimateReadingTime(estimateWordCount(context.bookLength))
         })
         chapterNumber++
       }
@@ -179,7 +181,7 @@ function parseTOCResponse(content: string, context: any): Chapter[] {
       title: currentChapter.title,
       description: currentChapter.description || generateDefaultDescription(currentChapter.title, context),
       wordCount: estimateWordCount(context.bookLength),
-      readingTime: estimateReadingTime(estimateWordCount(context.bookLength))
+      estimatedReadingTime: estimateReadingTime(estimateWordCount(context.bookLength))
     })
   }
 
@@ -234,13 +236,13 @@ function estimateReadingTime(wordCount: number): number {
  * @returns Array of fallback chapters
  */
 function createFallbackChapters(context: any): Chapter[] {
-  const chapterCounts = {
+  const chapterCounts: Record<string, number> = {
     short: 6,
     medium: 12,
     long: 18
   }
 
-  const count = chapterCounts[context.bookLength]
+  const count = chapterCounts[context.bookLength] || 12
   const chapters: Chapter[] = []
 
   for (let i = 1; i <= count; i++) {
@@ -249,7 +251,7 @@ function createFallbackChapters(context: any): Chapter[] {
       title: `Chapter ${i}: ${context.subject} in Historical Context`,
       description: `An exploration of ${context.subject} during the ${context.era.name} era, examining its historical significance and contemporary understanding.`,
       wordCount: estimateWordCount(context.bookLength),
-      readingTime: estimateReadingTime(estimateWordCount(context.bookLength))
+      estimatedReadingTime: estimateReadingTime(estimateWordCount(context.bookLength))
     })
   }
 

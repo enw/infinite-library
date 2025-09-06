@@ -148,7 +148,7 @@ export class LLMClient {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(payload)
-    })
+    }, false) // Non-streaming request
 
     const data = await response.json()
     
@@ -193,7 +193,7 @@ export class LLMClient {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(payload)
-    })
+    }, true) // Streaming request
 
     if (!response.ok) {
       const errorData = await response.json()
@@ -267,7 +267,7 @@ export class LLMClient {
         'Authorization': `Bearer ${openai.apiKey}`,
       },
       body: JSON.stringify(payload)
-    })
+    }, false) // Non-streaming request
 
     const data = await response.json()
     
@@ -317,7 +317,7 @@ export class LLMClient {
         'Authorization': `Bearer ${openai.apiKey}`,
       },
       body: JSON.stringify(payload)
-    })
+    }, true) // Streaming request
 
     if (!response.ok) {
       const errorData = await response.json()
@@ -398,15 +398,16 @@ export class LLMClient {
    * @param options - Fetch options
    * @returns Promise resolving to Response
    */
-  private async makeRequest(url: string, options: RequestInit): Promise<Response> {
+  private async makeRequest(url: string, options: RequestInit, isStreaming = false): Promise<Response> {
     const maxRetries = this.config.content.maxRetries
+    const timeoutMs = isStreaming ? this.config.streaming.timeoutMs : this.config.content.timeoutMs
     let lastError: Error | null = null
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
         const response = await fetch(url, {
           ...options,
-          signal: AbortSignal.timeout(this.config.streaming.timeoutMs)
+          signal: AbortSignal.timeout(timeoutMs)
         })
 
         if (response.ok) {
@@ -440,6 +441,16 @@ export class LLMClient {
       } catch (error) {
         lastError = error instanceof Error ? error : new Error('Unknown error')
         
+        // Handle timeout errors specifically
+        if (error instanceof Error && error.name === 'AbortError') {
+          throw new LLMError(
+            `Request timeout after ${timeoutMs}ms. ${isStreaming ? 'Streaming' : 'Content generation'} may take longer than expected.`,
+            'TIMEOUT_ERROR',
+            undefined,
+            false
+          )
+        }
+        
         if (attempt < maxRetries && this.isRetryableError(error)) {
           const delay = Math.pow(2, attempt) * 1000
           await new Promise(resolve => setTimeout(resolve, delay))
@@ -463,8 +474,13 @@ export class LLMClient {
       return error.retryable
     }
     
-    // Network errors are typically retryable
+    // Network errors are typically retryable, but not timeout errors
     if (error instanceof Error) {
+      // Don't retry timeout errors
+      if (error.name === 'AbortError') {
+        return false
+      }
+      
       return error.name === 'TypeError' || // Network error
              error.message.includes('fetch') ||
              error.message.includes('network')

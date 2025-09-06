@@ -33,10 +33,10 @@ export default function ChapterReader({
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const currentChapter = book.chapters.find(chapter => chapter.id === currentChapterId)
-  const currentChapterIndex = book.chapters.findIndex(chapter => chapter.id === currentChapterId)
+  const currentChapter = book.tableOfContents.find(chapter => chapter.id === currentChapterId)
+  const currentChapterIndex = book.tableOfContents.findIndex(chapter => chapter.id === currentChapterId)
   const hasPreviousChapter = currentChapterIndex > 0
-  const hasNextChapter = currentChapterIndex < book.chapters.length - 1
+  const hasNextChapter = currentChapterIndex < book.tableOfContents.length - 1
 
   // Calculate reading time (assuming 200 words per minute)
   const calculateReadingTime = (wordCount: number): number => {
@@ -157,14 +157,14 @@ export default function ChapterReader({
   // Navigation handlers
   const handlePreviousChapter = () => {
     if (hasPreviousChapter) {
-      const prevChapter = book.chapters[currentChapterIndex - 1]
+      const prevChapter = book.tableOfContents[currentChapterIndex - 1]
       onChapterChange(prevChapter.id)
     }
   }
 
   const handleNextChapter = () => {
     if (hasNextChapter) {
-      const nextChapter = book.chapters[currentChapterIndex + 1]
+      const nextChapter = book.tableOfContents[currentChapterIndex + 1]
       onChapterChange(nextChapter.id)
     }
   }
@@ -189,21 +189,21 @@ export default function ChapterReader({
       } else if (event.key === 'Home') {
         event.preventDefault()
         // Go to first chapter
-        if (book.chapters.length > 0) {
-          onChapterChange(book.chapters[0].id)
+        if (book.tableOfContents.length > 0) {
+          onChapterChange(book.tableOfContents[0].id)
         }
       } else if (event.key === 'End') {
         event.preventDefault()
         // Go to last chapter
-        if (book.chapters.length > 0) {
-          onChapterChange(book.chapters[book.chapters.length - 1].id)
+        if (book.tableOfContents.length > 0) {
+          onChapterChange(book.tableOfContents[book.tableOfContents.length - 1].id)
         }
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [hasPreviousChapter, hasNextChapter, book.chapters, onChapterChange, onReturnToTOC])
+  }, [hasPreviousChapter, hasNextChapter, book.tableOfContents, onChapterChange, onReturnToTOC])
 
   if (!currentChapter) {
     return (
@@ -241,7 +241,7 @@ export default function ChapterReader({
           <div>
             <h1 className="text-2xl font-bold text-black" id="chapter-title">{currentChapter.title}</h1>
             <p className="text-sm text-gray-600" aria-describedby="chapter-title">
-              Chapter {currentChapterIndex + 1} of {book.chapters.length} • {book.title}
+              Chapter {currentChapterIndex + 1} of {book.tableOfContents.length} • {book.title}
             </p>
           </div>
           <button
@@ -261,7 +261,7 @@ export default function ChapterReader({
           <div className="flex items-center justify-between text-xs text-gray-600 mb-2">
             <span id="progress-label">Reading Progress</span>
             <span aria-live="polite" aria-atomic="true">
-              {Math.round(((currentChapterIndex + 1) / book.chapters.length) * 100)}%
+              {Math.round(((currentChapterIndex + 1) / book.tableOfContents.length) * 100)}%
             </span>
           </div>
           <div 
@@ -269,13 +269,13 @@ export default function ChapterReader({
             role="progressbar"
             aria-valuenow={currentChapterIndex + 1}
             aria-valuemin={1}
-            aria-valuemax={book.chapters.length}
+            aria-valuemax={book.tableOfContents.length}
             aria-labelledby="progress-label"
-            aria-valuetext={`Chapter ${currentChapterIndex + 1} of ${book.chapters.length}`}
+            aria-valuetext={`Chapter ${currentChapterIndex + 1} of ${book.tableOfContents.length}`}
           >
             <div 
               className="bg-black h-full transition-all duration-300"
-              style={{ width: `${((currentChapterIndex + 1) / book.chapters.length) * 100}%` }}
+              style={{ width: `${((currentChapterIndex + 1) / book.tableOfContents.length) * 100}%` }}
             />
           </div>
         </div>
@@ -288,14 +288,14 @@ export default function ChapterReader({
                 ? 'bg-black text-white hover:bg-gray-800'
                 : 'bg-gray-300 text-gray-500 cursor-not-allowed'
             }`}
-            aria-label={`Previous chapter${hasPreviousChapter ? `: ${book.chapters[currentChapterIndex - 1]?.title}` : ' (unavailable)'}`}
+            aria-label={`Previous chapter${hasPreviousChapter ? `: ${book.tableOfContents[currentChapterIndex - 1]?.title}` : ' (unavailable)'}`}
           >
             ← Previous
           </button>
           
           <div className="text-center">
             <span className="text-sm font-bold text-gray-700" aria-live="polite">
-              {currentChapterIndex + 1} / {book.chapters.length}
+              {currentChapterIndex + 1} / {book.tableOfContents.length}
             </span>
             <div className="mt-1">
               <label htmlFor="chapter-select" className="sr-only">Jump to chapter</label>
@@ -306,7 +306,7 @@ export default function ChapterReader({
                 className="text-xs bg-white border border-gray-300 px-2 py-1 font-bold text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:border-black"
                 aria-label="Jump to chapter"
               >
-                {book.chapters.map((chapter, index) => (
+                {book.tableOfContents.map((chapter, index) => (
                   <option key={chapter.id} value={chapter.id}>
                     Chapter {index + 1}: {chapter.title}
                   </option>
@@ -323,7 +323,7 @@ export default function ChapterReader({
                 ? 'bg-black text-white hover:bg-gray-800'
                 : 'bg-gray-300 text-gray-500 cursor-not-allowed'
             }`}
-            aria-label={`Next chapter${hasNextChapter ? `: ${book.chapters[currentChapterIndex + 1]?.title}` : ' (unavailable)'}`}
+            aria-label={`Next chapter${hasNextChapter ? `: ${book.tableOfContents[currentChapterIndex + 1]?.title}` : ' (unavailable)'}`}
           >
             Next →
           </button>
@@ -454,7 +454,7 @@ export default function ChapterReader({
                 ? 'bg-black text-white hover:bg-gray-800'
                 : 'bg-gray-300 text-gray-500 cursor-not-allowed'
             }`}
-            aria-label={`Previous chapter${hasPreviousChapter ? `: ${book.chapters[currentChapterIndex - 1]?.title}` : ' (unavailable)'}`}
+            aria-label={`Previous chapter${hasPreviousChapter ? `: ${book.tableOfContents[currentChapterIndex - 1]?.title}` : ' (unavailable)'}`}
           >
             ← Previous Chapter
           </button>
@@ -475,7 +475,7 @@ export default function ChapterReader({
                 ? 'bg-black text-white hover:bg-gray-800'
                 : 'bg-gray-300 text-gray-500 cursor-not-allowed'
             }`}
-            aria-label={`Next chapter${hasNextChapter ? `: ${book.chapters[currentChapterIndex + 1]?.title}` : ' (unavailable)'}`}
+            aria-label={`Next chapter${hasNextChapter ? `: ${book.tableOfContents[currentChapterIndex + 1]?.title}` : ' (unavailable)'}`}
           >
             Next Chapter →
           </button>
