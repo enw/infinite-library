@@ -46,11 +46,11 @@ export const getLLMConfig = (): LLMConfig => {
       minChapterWords: parseInt(process.env.MIN_CHAPTER_WORDS || '2000'),
       defaultTemperature: parseFloat(process.env.DEFAULT_TEMPERATURE || '0.7'),
       maxRetries: parseInt(process.env.MAX_RETRIES || '3'),
-      timeoutMs: parseInt(process.env.CONTENT_TIMEOUT_MS || '120000'), // 2 minutes for TOC generation
+      timeoutMs: parseInt(process.env.CONTENT_TIMEOUT_MS || '300000'), // 5 minutes for chapter generation
     },
     streaming: {
       chunkSize: parseInt(process.env.STREAM_CHUNK_SIZE || '1024'),
-      timeoutMs: parseInt(process.env.STREAM_TIMEOUT_MS || '30000'),
+      timeoutMs: parseInt(process.env.STREAM_TIMEOUT_MS || '300000'), // 5 minutes for streaming
     },
   };
 };

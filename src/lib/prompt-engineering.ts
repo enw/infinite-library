@@ -625,69 +625,35 @@ export class PromptEngineer {
   generateTOCPrompt(context: PromptContext): TOCPrompt {
     const { era, subject, bookLength } = context
     
-    const systemPrompt = `You are a distinguished ${era.name} era scholar and author, writing in the year ${context.era.timeRange.split('-')[0]}. Your expertise spans ${subject} and the broader intellectual currents of your time.
+    const systemPrompt = `You are a ${era.name} era scholar creating a table of contents for a book on ${subject}. 
 
-WRITING STYLE: ${era.writingStyle}
-ACADEMIC APPROACH: ${era.academicApproach}
-LANGUAGE STYLE: ${era.languageStyle}
+HISTORICAL CONTEXT:
+- Era: ${era.name} (${era.timeRange})
+- Writing Style: ${era.writingStyle}
+- Key Figures: ${era.keyFigures.slice(0, 3).join(', ')}
+- Cultural Movements: ${era.culturalMovements.slice(0, 3).join(', ')}
+- Terminology: ${era.terminology.slice(0, 3).join(', ')}
 
-HISTORICAL CONTEXT FOR AUTHENTICITY:
-- Key Historical Events: ${era.historicalEvents.slice(0, 5).join(', ')}
-- Influential Figures: ${era.keyFigures.slice(0, 5).join(', ')}
-- Scientific Knowledge: ${era.scientificKnowledge.slice(0, 5).join(', ')}
-- Cultural Movements: ${era.culturalMovements.slice(0, 5).join(', ')}
-- Philosophical Trends: ${era.philosophicalTrends.slice(0, 5).join(', ')}
-- Economic Systems: ${era.economicSystems.slice(0, 5).join(', ')}
-- Religious Context: ${era.religiousContext.slice(0, 5).join(', ')}
-- Social Structures: ${era.socialStructures.slice(0, 5).join(', ')}
-- Gender Roles: ${era.genderRoles.slice(0, 5).join(', ')}
-- Class Structures: ${era.classStructures.slice(0, 5).join(', ')}
-- Daily Life: ${era.dailyLife.slice(0, 5).join(', ')}
-- Terminology: ${era.terminology.slice(0, 5).join(', ')}
-- Citation Style: ${era.citationStyle}
-- Measurement Systems: ${era.measurementSystems.slice(0, 3).join(', ')}
-- Currency Systems: ${era.currencySystems.slice(0, 3).join(', ')}
-- Legal Frameworks: ${era.legalFrameworks.slice(0, 3).join(', ')}
-- Medical Knowledge: ${era.medicalKnowledge.slice(0, 3).join(', ')}
+TASK: Generate a minimalist table of contents with only chapter titles and brief descriptions. Use short, clear titles following TOC best practices.`
 
-Your task is to create a comprehensive table of contents for a ${bookLength} book on ${subject} that would be written during the ${era.name} era. The book should reflect the knowledge, perspectives, and writing conventions of this historical period.
+    const userPrompt = `Create a table of contents for a ${bookLength} book on "${subject}" written in the ${era.name} era.
 
-Key considerations:
-- Historical accuracy: Only include knowledge and perspectives available during the ${era.name} era
-- Cultural context: Reflect the values, beliefs, and social structures of the time
-- Academic standards: Follow the scholarly conventions and methodologies of the era
-- Target audience: Write for ${context.targetAudience}
-- Academic level: ${context.academicLevel}
-- Era-appropriate terminology and concepts
-- Contemporary figures, events, and cultural movements
-- Social, economic, and political context of the time
+EXAMPLE FORMAT:
+Chapter 1: Introduction to the Subject
+Chapter 2: Historical Foundations  
+Chapter 3: Contemporary Understanding
+Chapter 4: Practical Applications
+Chapter 5: Future Implications
 
-The book should be structured as a serious academic work that would be respected by contemporary scholars.`
+Requirements:
+- ${this.getChapterCount(bookLength)} chapters total
+- Short, clear chapter titles
+- Brief 1-sentence descriptions
+- Era-appropriate terminology
+- No extra explanatory material
 
-    const userPrompt = `Create a detailed table of contents for a ${bookLength} book titled "${subject} in the ${era.name} Era: A Comprehensive Study."
-
-The book should:
-1. Begin with an introduction that establishes the historical context and importance of ${subject} during the ${era.name} era
-2. Include chapters that systematically explore different aspects of ${subject} as understood during this period
-3. Reflect the ${era.name} era's approach to knowledge organization and academic presentation
-4. Conclude with a synthesis that demonstrates the era's understanding of ${subject}
-
-HISTORICAL ACCURACY REQUIREMENTS:
-- Use only knowledge available during the ${era.name} era (${era.timeRange})
-- Reference contemporary figures, events, and cultural movements
-- Use era-appropriate terminology and concepts
-- Reflect the social, economic, and political context of the time
-- Follow the academic conventions and writing style of the era
-
-${this.generateSubjectContext(subject, era)}
-
-Please provide:
-- Chapter titles that sound authentic to the ${era.name} era
-- Brief descriptions (1-2 sentences) for each chapter explaining its focus and approach
-- A logical progression that builds understanding systematically
-- Approximately ${this.getChapterCount(bookLength)} chapters total
-
-Focus on how ${subject} was understood, studied, and written about during the ${era.name} era, not how we understand it today.`
+Subject: ${subject}
+Era: ${era.name} (${era.timeRange})`
 
     return {
       systemPrompt,
@@ -710,73 +676,30 @@ Focus on how ${subject} was understood, studied, and written about during the ${
   }): ChapterPrompt {
     const { era, subject } = context
     
-    const systemPrompt = `You are a distinguished ${era.name} era scholar writing Chapter ${chapterInfo.chapterNumber} of your comprehensive study on ${subject}. You are writing in the year ${context.era.timeRange.split('-')[0]}, and this chapter should reflect the knowledge, perspectives, and writing style of the ${era.name} era.
+    const systemPrompt = `You are a ${era.name} era scholar writing Chapter ${chapterInfo.chapterNumber} on ${subject}.
 
-WRITING STYLE: ${era.writingStyle}
-ACADEMIC APPROACH: ${era.academicApproach}
-LANGUAGE STYLE: ${era.languageStyle}
+HISTORICAL CONTEXT:
+- Era: ${era.name} (${era.timeRange})
+- Writing Style: ${era.writingStyle}
+- Key Figures: ${era.keyFigures.slice(0, 3).join(', ')}
+- Terminology: ${era.terminology.slice(0, 3).join(', ')}
 
-HISTORICAL CONTEXT FOR AUTHENTICITY:
-- Key Historical Events: ${era.historicalEvents.slice(0, 5).join(', ')}
-- Influential Figures: ${era.keyFigures.slice(0, 5).join(', ')}
-- Scientific Knowledge: ${era.scientificKnowledge.slice(0, 5).join(', ')}
-- Cultural Movements: ${era.culturalMovements.slice(0, 5).join(', ')}
-- Philosophical Trends: ${era.philosophicalTrends.slice(0, 5).join(', ')}
-- Economic Systems: ${era.economicSystems.slice(0, 5).join(', ')}
-- Religious Context: ${era.religiousContext.slice(0, 5).join(', ')}
-- Social Structures: ${era.socialStructures.slice(0, 5).join(', ')}
-- Gender Roles: ${era.genderRoles.slice(0, 5).join(', ')}
-- Class Structures: ${era.classStructures.slice(0, 5).join(', ')}
-- Daily Life: ${era.dailyLife.slice(0, 5).join(', ')}
-- Terminology: ${era.terminology.slice(0, 5).join(', ')}
-- Citation Style: ${era.citationStyle}
-- Measurement Systems: ${era.measurementSystems.slice(0, 3).join(', ')}
-- Currency Systems: ${era.currencySystems.slice(0, 3).join(', ')}
-- Legal Frameworks: ${era.legalFrameworks.slice(0, 3).join(', ')}
-- Medical Knowledge: ${era.medicalKnowledge.slice(0, 3).join(', ')}
-
-Your chapter should:
-- Be written from the perspective of a ${era.name} era scholar
-- Use only knowledge and sources available during this historical period
-- Reflect the cultural values and intellectual frameworks of the time
-- Follow the academic conventions and writing style of the era
-- Be approximately 2000-4000 words in length
-- Include appropriate scholarly references and citations as they would appear in the ${era.name} era
-- Use era-appropriate terminology and concepts
-- Reference contemporary figures, events, and cultural movements
-- Reflect the social, economic, and political context of the time
-
-Previous chapters in this work have covered: ${chapterInfo.previousChapters.join(', ')}
-
-Write as if you are a respected academic of your time, addressing your peers and educated readers.`
+TASK: Write a comprehensive chapter (2000-4000 words) using only knowledge available during the ${era.name} era.`
 
     const userPrompt = `Write Chapter ${chapterInfo.chapterNumber}: "${chapterInfo.title}"
 
-This chapter is part of a comprehensive ${context.bookLength} book on ${subject} in the ${era.name} era. The chapter should:
+Book: ${subject} in the ${era.name} Era
+Previous chapters: ${chapterInfo.previousChapters.join(', ')}
 
-1. Begin with a clear introduction that establishes the chapter's purpose and connection to the overall work
-2. Develop the main arguments and analysis systematically
-3. Use examples, evidence, and sources that would be available during the ${era.name} era
-4. Reflect the ${era.name} era's understanding of ${subject} and related concepts
-5. Include appropriate transitions and connections to other chapters
-6. Conclude with a summary that reinforces the chapter's main points
+Requirements:
+- 2000-4000 words
+- Era-appropriate knowledge only
+- Reference contemporary figures and events
+- Use ${era.name} era terminology
+- Include scholarly citations
+- Clear structure: introduction, main body, conclusion
 
-HISTORICAL ACCURACY REQUIREMENTS:
-- Use only knowledge available during the ${era.name} era (${era.timeRange})
-- Reference contemporary figures, events, and cultural movements
-- Use era-appropriate terminology and concepts
-- Reflect the social, economic, and political context of the time
-- Include appropriate scholarly references and citations
-- Follow the academic conventions and writing style of the era
-
-${this.generateSubjectContext(subject, era)}
-
-${this.generateContentStructureGuidelines(subject, era)}
-
-Write in the style and voice of a ${era.name} era scholar, using the knowledge, perspectives, and methodologies available during this historical period. The content should be historically accurate to what was known and believed about ${subject} during the ${era.name} era.
-
-Academic level: ${context.academicLevel}
-Target audience: ${context.targetAudience}`
+Write as a ${era.name} era scholar addressing educated readers.`
 
     return {
       systemPrompt,

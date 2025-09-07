@@ -1,13 +1,26 @@
 'use client'
 
 import { useState } from 'react'
+import ReactMarkdown from 'react-markdown'
 import { Book, Chapter } from '@/types/book'
+import PromptDisplaySheet from './PromptDisplaySheet'
 
 interface TableOfContentsProps {
   book: Book
   onChapterClick?: (chapter: Chapter) => void
   isLoading?: boolean
   error?: string | null
+  promptData?: {
+    systemPrompt: string
+    userPrompt: string
+    context?: {
+      era: string
+      subject: string
+      bookLength: string
+      targetAudience: string
+      academicLevel: string
+    }
+  }
 }
 
 interface ChapterContent {
@@ -15,6 +28,7 @@ interface ChapterContent {
     content: string
     isLoading: boolean
     error: string | null
+    promptData?: any
   }
 }
 
@@ -22,10 +36,13 @@ export default function TableOfContents({
   book, 
   onChapterClick, 
   isLoading = false, 
-  error = null 
+  error = null,
+  promptData
 }: TableOfContentsProps) {
   const [chapterContent, setChapterContent] = useState<ChapterContent>({})
   const [expandedChapters, setExpandedChapters] = useState<Set<string>>(new Set())
+  const [isPromptSheetOpen, setIsPromptSheetOpen] = useState(false)
+  const [currentPromptData, setCurrentPromptData] = useState<any>(null)
 
   const handleChapterClick = async (chapter: Chapter) => {
     // Toggle chapter expansion
@@ -56,7 +73,8 @@ export default function TableOfContents({
       [chapter.id]: {
         content: '',
         isLoading: true,
-        error: null
+        error: null,
+        promptData: null
       }
     }))
 
@@ -86,6 +104,7 @@ export default function TableOfContents({
 
       const decoder = new TextDecoder()
       let content = ''
+      let promptData = null
 
       while (true) {
         const { done, value } = await reader.read()
@@ -100,12 +119,18 @@ export default function TableOfContents({
               const data = JSON.parse(line.slice(6))
               if (data.content) {
                 content += data.content
+              }
+              if (data.promptData) {
+                promptData = data.promptData
+              }
+              if (data.done) {
                 setChapterContent(prev => ({
                   ...prev,
                   [chapter.id]: {
                     content,
                     isLoading: false,
-                    error: null
+                    error: null,
+                    promptData
                   }
                 }))
               }
@@ -214,9 +239,19 @@ export default function TableOfContents({
                 <div className="flex items-center justify-between">
                   <div className="flex-1">
                     <h3 className="font-semibold text-lg mb-1">
-                      Chapter {index + 1}: {chapter.title}
+                      Chapter {index + 1}: <ReactMarkdown components={{
+                        p: ({ children }) => <span>{children}</span>,
+                        strong: ({ children }) => <strong>{children}</strong>,
+                        em: ({ children }) => <em>{children}</em>
+                      }}>{chapter.title}</ReactMarkdown>
                     </h3>
-                    <p className="text-sm text-gray-600 mb-2">{chapter.description}</p>
+                    <div className="text-sm text-gray-600 mb-2">
+                      <ReactMarkdown components={{
+                        p: ({ children }) => <span>{children}</span>,
+                        strong: ({ children }) => <strong>{children}</strong>,
+                        em: ({ children }) => <em>{children}</em>
+                      }}>{chapter.description}</ReactMarkdown>
+                    </div>
                     <div className="flex items-center space-x-4 text-xs text-gray-500">
                       <span>{chapter.wordCount?.toLocaleString() || '0'} words</span>
                       <span>{chapter.estimatedReadingTime || '0'} min read</span>
@@ -258,10 +293,23 @@ export default function TableOfContents({
                       </button>
                     </div>
                   ) : chapterContent[chapter.id]?.content ? (
-                    <div className="prose max-w-none">
-                      <div className="whitespace-pre-wrap text-sm leading-relaxed">
-                        {chapterContent[chapter.id].content}
+                    <div>
+                      <div className="prose prose-sm max-w-none mb-4">
+                        <ReactMarkdown>{chapterContent[chapter.id].content}</ReactMarkdown>
                       </div>
+                      {chapterContent[chapter.id].promptData && (
+                        <div className="flex justify-end">
+                          <button
+                            onClick={() => {
+                              setCurrentPromptData(chapterContent[chapter.id].promptData)
+                              setIsPromptSheetOpen(true)
+                            }}
+                            className="btn-secondary text-sm"
+                          >
+                            View Chapter Prompt
+                          </button>
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <div className="text-center py-8 text-gray-500">
@@ -315,8 +363,27 @@ export default function TableOfContents({
           >
             Generate All Chapters
           </button>
+
+          {promptData && (
+            <button
+              onClick={() => {
+                setCurrentPromptData(promptData)
+                setIsPromptSheetOpen(true)
+              }}
+              className="btn-secondary"
+            >
+              View TOC Prompt
+            </button>
+          )}
         </div>
       </div>
+
+      {/* Prompt Display Sheet */}
+      <PromptDisplaySheet
+        isOpen={isPromptSheetOpen}
+        onClose={() => setIsPromptSheetOpen(false)}
+        promptData={currentPromptData}
+      />
     </div>
   )
 }

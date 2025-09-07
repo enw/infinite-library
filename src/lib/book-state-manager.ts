@@ -192,6 +192,12 @@ export function useBookStateManager(): BookStateManager {
       const responseData = await response.json();
       let generatedBook: Book = responseData.data || responseData;
       
+      // Store prompt data for TOC generation
+      if (responseData.promptData) {
+        // Store in session storage for access by components
+        sessionStorage.setItem('tocPromptData', JSON.stringify(responseData.promptData));
+      }
+      
       // Handle backward compatibility
       if (generatedBook && !generatedBook.metadata) {
         generatedBook = {

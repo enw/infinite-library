@@ -56,7 +56,21 @@ export async function POST(request: NextRequest) {
       createdAt: new Date().toISOString()
     }
 
-    return NextResponse.json({ success: true, data: book })
+    return NextResponse.json({ 
+      success: true, 
+      data: book,
+      promptData: {
+        systemPrompt: tocPrompt.systemPrompt,
+        userPrompt: tocPrompt.userPrompt,
+        context: {
+          era: promptContext.era.name,
+          subject: promptContext.subject,
+          bookLength: promptContext.bookLength,
+          targetAudience: promptContext.targetAudience,
+          academicLevel: promptContext.academicLevel
+        }
+      }
+    })
   } catch (error) {
     console.error('TOC generation error:', error)
     
@@ -143,15 +157,42 @@ function parseTOCResponse(content: string, context: any): Chapter[] {
       continue
     }
 
+    // Clean markdown formatting from titles
+    const cleanLine = trimmedLine.replace(/\*\*(.*?)\*\*/g, '$1').replace(/\*(.*?)\*/g, '$1')
+
     // Check if this line looks like a chapter title
-    const chapterMatch = trimmedLine.match(/^(?:Chapter\s+\d+[:\-\.]?\s*)?(.+?)(?:\s*[-–—]\s*(.+))?$/)
+    const chapterMatch = cleanLine.match(/^(?:Chapter\s+\d+[:\-\.]?\s*)?(.+?)(?:\s*[-–—]\s*(.+))?$/)
     
-    if (chapterMatch) {
+    // Additional check for markdown-style titles
+    const markdownMatch = cleanLine.match(/^\|\s*(.+?)\s*\|\s*(.+?)\s*\|/)
+    
+    if (markdownMatch) {
+      // Handle markdown-style titles like "| Title | Description |"
+      if (currentChapter.title) {
+        chapters.push({
+          id: `chapter-${chapterNumber}`,
+          title: cleanMarkdown(currentChapter.title),
+          description: currentChapter.description || generateDefaultDescription(currentChapter.title, context),
+          wordCount: estimateWordCount(context.bookLength),
+          estimatedReadingTime: estimateReadingTime(estimateWordCount(context.bookLength))
+        })
+        chapterNumber++
+      }
+
+      // Start new chapter with markdown title
+      const title = markdownMatch[1].trim()
+      if (title.length >= 3) {
+        currentChapter = {
+          title: cleanMarkdown(title),
+          description: markdownMatch[2]?.trim() || ''
+        }
+      }
+    } else if (chapterMatch) {
       // If we have a previous chapter, save it
       if (currentChapter.title) {
         chapters.push({
           id: `chapter-${chapterNumber}`,
-          title: currentChapter.title,
+          title: cleanMarkdown(currentChapter.title),
           description: currentChapter.description || generateDefaultDescription(currentChapter.title, context),
           wordCount: estimateWordCount(context.bookLength),
           estimatedReadingTime: estimateReadingTime(estimateWordCount(context.bookLength))
@@ -160,16 +201,19 @@ function parseTOCResponse(content: string, context: any): Chapter[] {
       }
 
       // Start new chapter
-      currentChapter = {
-        title: chapterMatch[1].trim(),
-        description: chapterMatch[2]?.trim() || ''
+      const title = chapterMatch[1].trim()
+      if (title.length >= 3) {
+        currentChapter = {
+          title: cleanMarkdown(title),
+          description: chapterMatch[2]?.trim() || ''
+        }
       }
     } else if (currentChapter.title && trimmedLine.length > 10) {
       // This might be a description line
       if (!currentChapter.description) {
-        currentChapter.description = trimmedLine
+        currentChapter.description = cleanMarkdown(trimmedLine)
       } else {
-        currentChapter.description += ' ' + trimmedLine
+        currentChapter.description += ' ' + cleanMarkdown(trimmedLine)
       }
     }
   }
@@ -178,7 +222,7 @@ function parseTOCResponse(content: string, context: any): Chapter[] {
   if (currentChapter.title) {
     chapters.push({
       id: `chapter-${chapterNumber}`,
-      title: currentChapter.title,
+      title: cleanMarkdown(currentChapter.title),
       description: currentChapter.description || generateDefaultDescription(currentChapter.title, context),
       wordCount: estimateWordCount(context.bookLength),
       estimatedReadingTime: estimateReadingTime(estimateWordCount(context.bookLength))
@@ -191,6 +235,20 @@ function parseTOCResponse(content: string, context: any): Chapter[] {
   }
 
   return chapters
+}
+
+/**
+ * Cleans markdown formatting from text
+ * @param text - Text to clean
+ * @returns Cleaned text
+ */
+function cleanMarkdown(text: string): string {
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '$1')  // Remove bold
+    .replace(/\*(.*?)\*/g, '$1')      // Remove italic
+    .replace(/`(.*?)`/g, '$1')        // Remove code
+    .replace(/#{1,6}\s*/g, '')        // Remove headers
+    .trim()
 }
 
 /**

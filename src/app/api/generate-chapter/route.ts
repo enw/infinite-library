@@ -239,7 +239,24 @@ export async function POST(request: NextRequest) {
             appropriatenessScore: finalValidation.appropriatenessScore,
             suggestions: finalValidation.suggestions,
             warnings: finalValidation.warnings,
-            strengths: finalValidation.strengths
+            strengths: finalValidation.strengths,
+            promptData: {
+              systemPrompt: chapterPrompt.systemPrompt,
+              userPrompt: chapterPrompt.userPrompt,
+              context: {
+                era: promptContext.era.name,
+                subject: promptContext.subject,
+                bookLength: promptContext.bookLength,
+                targetAudience: promptContext.targetAudience,
+                academicLevel: promptContext.academicLevel
+              },
+              chapterInfo: {
+                title,
+                chapterNumber: 1, // This would need to be calculated based on chapter position
+                totalChapters: 10, // This would need to be passed from the TOC
+                previousChapters: [] // This would need to be populated with previous chapter titles
+              }
+            }
           })
           controller.enqueue(encoder.encode(`data: ${finalData}\n\n`))
 
@@ -249,9 +266,19 @@ export async function POST(request: NextRequest) {
           logError(error as Error, { chapterId, title, era, subject })
           
           // Send appropriate error response
-          sendErrorResponse(controller, encoder, errorDetails, { chapterId, title, era, subject })
+          try {
+            sendErrorResponse(controller, encoder, errorDetails, { chapterId, title, era, subject })
+          } catch (enqueueError) {
+            // If we can't enqueue the error response, just log it
+            console.error('Failed to send error response:', enqueueError)
+          }
         } finally {
-          controller.close()
+          try {
+            controller.close()
+          } catch (closeError) {
+            // Controller might already be closed, ignore the error
+            console.warn('Controller already closed:', closeError)
+          }
         }
       }
     })
@@ -1124,20 +1151,25 @@ function sendErrorResponse(
   retryCount: number = 0,
   maxRetries: number = DEFAULT_RETRY_CONFIG.maxRetries
 ) {
-  const userFriendlyError = generateUserFriendlyError(errorDetails, context)
-  
-  const errorData = JSON.stringify({
-    content: '',
-    done: true,
-    error: userFriendlyError.message,
-    errorType: errorDetails.type,
-    retryable: errorDetails.retryable,
-    retryCount,
-    maxRetries,
-    recoveryOptions: userFriendlyError.recoveryOptions,
-    technicalDetails: userFriendlyError.technicalDetails
-  })
-  controller.enqueue(encoder.encode(`data: ${errorData}\n\n`))
+  try {
+    const userFriendlyError = generateUserFriendlyError(errorDetails, context)
+    
+    const errorData = JSON.stringify({
+      content: '',
+      done: true,
+      error: userFriendlyError.message,
+      errorType: errorDetails.type,
+      retryable: errorDetails.retryable,
+      retryCount,
+      maxRetries,
+      recoveryOptions: userFriendlyError.recoveryOptions,
+      technicalDetails: userFriendlyError.technicalDetails
+    })
+    controller.enqueue(encoder.encode(`data: ${errorData}\n\n`))
+  } catch (error) {
+    // If we can't enqueue the error response, just log it
+    console.error('Failed to enqueue error response:', error)
+  }
 }
 
 /**

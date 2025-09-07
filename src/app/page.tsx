@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { BookFormData, Chapter } from '@/types/book'
 import BookForm from '@/components/BookForm'
 import TableOfContents from '@/components/TableOfContents'
@@ -32,6 +32,19 @@ function AppContent() {
 
   const [showLibrary, setShowLibrary] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
+  const [tocPromptData, setTocPromptData] = useState<any>(null)
+
+  // Load prompt data from session storage
+  useEffect(() => {
+    const storedPromptData = sessionStorage.getItem('tocPromptData')
+    if (storedPromptData) {
+      try {
+        setTocPromptData(JSON.parse(storedPromptData))
+      } catch (error) {
+        console.error('Failed to parse stored prompt data:', error)
+      }
+    }
+  }, [currentBook]) // Reload when book changes
 
   // Handle book form submission
   const handleBookSubmit = async (formData: BookFormData) => {
@@ -160,6 +173,7 @@ function AppContent() {
             onChapterClick={handleChapterClick}
             isLoading={generationStatus === 'generating-toc'}
             error={error}
+            promptData={tocPromptData}
           />
         </main>
       </div>

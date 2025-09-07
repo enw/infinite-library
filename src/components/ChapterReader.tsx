@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import ReactMarkdown from 'react-markdown'
 import { Book, Chapter } from '@/types/book'
+import PromptDisplaySheet from './PromptDisplaySheet'
 
 interface ChapterReaderProps {
   book: Book
@@ -22,6 +23,7 @@ interface ChapterContent {
   isValid?: boolean
   isLoading?: boolean
   error?: string
+  promptData?: any
 }
 
 export default function ChapterReader({
@@ -33,6 +35,7 @@ export default function ChapterReader({
   const [chapterContent, setChapterContent] = useState<ChapterContent | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [isPromptSheetOpen, setIsPromptSheetOpen] = useState(false)
 
   const currentChapter = book.tableOfContents.find(chapter => chapter.id === currentChapterId)
   const currentChapterIndex = book.tableOfContents.findIndex(chapter => chapter.id === currentChapterId)
@@ -53,17 +56,25 @@ export default function ChapterReader({
     setChapterContent(null)
 
     try {
+      // Ensure title is at least 3 characters long
+      const title = currentChapter.title && currentChapter.title.length >= 3 
+        ? currentChapter.title 
+        : `Chapter ${book.tableOfContents.findIndex(ch => ch.id === currentChapter.id) + 1}`
+      
+      const requestData = {
+        chapterId: currentChapter.id,
+        title: title,
+        era: book.metadata.era,
+        subject: book.metadata.subject
+      }
+      
+      
       const response = await fetch('/api/generate-chapter', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          chapterId: currentChapter.id,
-          title: currentChapter.title,
-          era: book.metadata.era,
-          subject: book.metadata.subject
-        })
+        body: JSON.stringify(requestData)
       })
 
       if (!response.ok) {
@@ -77,6 +88,7 @@ export default function ChapterReader({
       const reader = response.body.getReader()
       const decoder = new TextDecoder()
       let accumulatedContent = ''
+      let promptData: any = null
       let finalValidation: {
         isValid: boolean;
         issues?: string[];
@@ -105,6 +117,10 @@ export default function ChapterReader({
                 
                 if (data.content) {
                   accumulatedContent += data.content
+                }
+
+                if (data.promptData) {
+                  promptData = data.promptData
                 }
 
                 if (data.done) {
@@ -142,7 +158,8 @@ export default function ChapterReader({
         warnings: finalValidation?.warnings,
         strengths: finalValidation?.strengths,
         isValid: finalValidation?.isValid,
-        isLoading: false
+        isLoading: false,
+        promptData: promptData
       })
     } catch (err) {
       console.error('Chapter generation error:', err)
@@ -250,7 +267,13 @@ export default function ChapterReader({
       <header className="border-b-4 border-black bg-gray-50 p-4" role="banner">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-black" id="chapter-title">{currentChapter.title}</h1>
+            <h1 className="text-2xl font-bold text-black" id="chapter-title">
+              <ReactMarkdown components={{
+                p: ({ children }) => <span>{children}</span>,
+                strong: ({ children }) => <strong>{children}</strong>,
+                em: ({ children }) => <em>{children}</em>
+              }}>{currentChapter.title}</ReactMarkdown>
+            </h1>
             <p className="text-sm text-gray-600" aria-describedby="chapter-title">
               Chapter {currentChapterIndex + 1} of {book.tableOfContents.length} • {book.metadata.subject}
             </p>
@@ -484,6 +507,18 @@ export default function ChapterReader({
                   </div>
                 )}
               </dl>
+              
+              {/* Prompt View Button */}
+              {chapterContent.promptData && (
+                <div className="mt-4 pt-4 border-t border-gray-300">
+                  <button
+                    onClick={() => setIsPromptSheetOpen(true)}
+                    className="btn-secondary"
+                  >
+                    View Generation Prompt
+                  </button>
+                </div>
+              )}
             </section>
 
             {/* Content Validation Feedback */}
@@ -566,6 +601,13 @@ export default function ChapterReader({
           </button>
         </div>
       </footer>
+
+      {/* Prompt Display Sheet */}
+      <PromptDisplaySheet
+        isOpen={isPromptSheetOpen}
+        onClose={() => setIsPromptSheetOpen(false)}
+        promptData={chapterContent?.promptData}
+      />
     </div>
   )
 }
