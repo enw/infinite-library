@@ -691,6 +691,27 @@ TASK: Write a comprehensive chapter (2000-4000 words) using only knowledge avail
 Book: ${subject} in the ${era.name} Era
 Previous chapters: ${chapterInfo.previousChapters.join(', ')}
 
+EXAMPLE FORMAT:
+# Chapter 1: Introduction to the Subject
+
+The study of [subject] represents one of the most significant intellectual pursuits of our age. In this chapter, we shall examine the fundamental principles that govern [subject] and establish the foundation for our comprehensive analysis.
+
+## Historical Context
+
+During the ${era.name} era, our understanding of [subject] has been profoundly shaped by the work of contemporary scholars such as [era figure]. Their contributions have illuminated the essential nature of [subject] and its relationship to broader intellectual currents.
+
+## Key Concepts
+
+The primary concepts we must consider include [concept 1], [concept 2], and [concept 3]. Each of these elements plays a crucial role in our understanding of [subject] as it was conceived during this period.
+
+## Contemporary Perspectives
+
+Modern scholarship has revealed that [subject] is not merely an abstract concept, but one that touches upon the very fabric of our society. The implications of this understanding extend far beyond academic discourse.
+
+## Conclusion
+
+As we conclude this introductory chapter, it becomes clear that [subject] represents a field of study that is both intellectually rigorous and practically significant. The chapters that follow will build upon these foundations to provide a comprehensive examination of [subject] in the ${era.name} era.
+
 Requirements:
 - 2000-4000 words
 - Era-appropriate knowledge only
