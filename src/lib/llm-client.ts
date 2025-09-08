@@ -212,13 +212,29 @@ export class LLMClient {
 
     const decoder = new TextDecoder()
     let buffer = ''
+    let lastDataTime = Date.now()
+    const timeoutMs = this.config.streaming.timeoutMs
 
     try {
       while (true) {
+        // Check for timeout since last data
+        const now = Date.now()
+        if (now - lastDataTime > timeoutMs) {
+          throw new LLMError(
+            `Streaming timeout: No data received for ${timeoutMs}ms`,
+            'STREAMING_TIMEOUT',
+            undefined,
+            true
+          )
+        }
+
         const { done, value } = await reader.read()
         
         if (done) break
 
+        // Reset timeout timer on data received
+        lastDataTime = Date.now()
+        
         buffer += decoder.decode(value, { stream: true })
         const lines = buffer.split('\n')
         buffer = lines.pop() || ''
@@ -336,12 +352,28 @@ export class LLMClient {
 
     const decoder = new TextDecoder()
     let buffer = ''
+    let lastDataTime = Date.now()
+    const timeoutMs = this.config.streaming.timeoutMs
 
     try {
       while (true) {
+        // Check for timeout since last data
+        const now = Date.now()
+        if (now - lastDataTime > timeoutMs) {
+          throw new LLMError(
+            `Streaming timeout: No data received for ${timeoutMs}ms`,
+            'STREAMING_TIMEOUT',
+            undefined,
+            true
+          )
+        }
+
         const { done, value } = await reader.read()
         
         if (done) break
+
+        // Reset timeout timer on data received
+        lastDataTime = Date.now()
 
         buffer += decoder.decode(value, { stream: true })
         const lines = buffer.split('\n')
@@ -405,10 +437,12 @@ export class LLMClient {
 
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
-        const response = await fetch(url, {
-          ...options,
-          signal: AbortSignal.timeout(timeoutMs)
-        })
+        // For streaming requests, don't use AbortSignal timeout - we handle it manually
+        const fetchOptions = isStreaming 
+          ? options 
+          : { ...options, signal: AbortSignal.timeout(timeoutMs) }
+
+        const response = await fetch(url, fetchOptions)
 
         if (response.ok) {
           this.retryCount = 0
@@ -441,10 +475,10 @@ export class LLMClient {
       } catch (error) {
         lastError = error instanceof Error ? error : new Error('Unknown error')
         
-        // Handle timeout errors specifically
-        if (error instanceof Error && error.name === 'AbortError') {
+        // Handle timeout errors specifically (only for non-streaming requests)
+        if (!isStreaming && error instanceof Error && error.name === 'AbortError') {
           throw new LLMError(
-            `Request timeout after ${timeoutMs}ms. ${isStreaming ? 'Streaming' : 'Content generation'} may take longer than expected.`,
+            `Request timeout after ${timeoutMs}ms. Content generation may take longer than expected.`,
             'TIMEOUT_ERROR',
             undefined,
             false

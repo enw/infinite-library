@@ -625,10 +625,10 @@ export class PromptEngineer {
   generateTOCPrompt(context: PromptContext): TOCPrompt {
     const { era, subject, bookLength } = context
     
-    const systemPrompt = `You are a ${era.name} era scholar creating a table of contents for a book on ${subject}. 
+    const systemPrompt = `You are a scholar of the present age creating a table of contents for a book on ${subject}. 
 
 HISTORICAL CONTEXT:
-- Era: ${era.name} (${era.timeRange})
+- Time Period: ${era.timeRange}
 - Writing Style: ${era.writingStyle}
 - Key Figures: ${era.keyFigures.slice(0, 3).join(', ')}
 - Cultural Movements: ${era.culturalMovements.slice(0, 3).join(', ')}
@@ -636,7 +636,7 @@ HISTORICAL CONTEXT:
 
 TASK: Generate a minimalist table of contents with only chapter titles and brief descriptions. Use short, clear titles following TOC best practices.`
 
-    const userPrompt = `Create a table of contents for a ${bookLength} book on "${subject}" written in the ${era.name} era.
+    const userPrompt = `Create a table of contents for a ${bookLength} book on "${subject}" written in the present age.
 
 EXAMPLE FORMAT:
 Chapter 1: Introduction to the Subject
@@ -649,11 +649,11 @@ Requirements:
 - ${this.getChapterCount(bookLength)} chapters total
 - Short, clear chapter titles
 - Brief 1-sentence descriptions
-- Era-appropriate terminology
+- Contemporary terminology appropriate to the time
 - No extra explanatory material
 
 Subject: ${subject}
-Era: ${era.name} (${era.timeRange})`
+Time Period: ${era.timeRange}`
 
     return {
       systemPrompt,
@@ -676,19 +676,19 @@ Era: ${era.name} (${era.timeRange})`
   }): ChapterPrompt {
     const { era, subject } = context
     
-    const systemPrompt = `You are a ${era.name} era scholar writing Chapter ${chapterInfo.chapterNumber} on ${subject}.
+    const systemPrompt = `You are a scholar of the present age writing Chapter ${chapterInfo.chapterNumber} on ${subject}.
 
 HISTORICAL CONTEXT:
-- Era: ${era.name} (${era.timeRange})
+- Time Period: ${era.timeRange}
 - Writing Style: ${era.writingStyle}
 - Key Figures: ${era.keyFigures.slice(0, 3).join(', ')}
 - Terminology: ${era.terminology.slice(0, 3).join(', ')}
 
-TASK: Write a comprehensive chapter (2000-4000 words) using only knowledge available during the ${era.name} era.`
+TASK: Write a comprehensive chapter (2000-4000 words) using only knowledge available in that age age.`
 
     const userPrompt = `Write Chapter ${chapterInfo.chapterNumber}: "${chapterInfo.title}"
 
-Book: ${subject} in the ${era.name} Era
+Book: ${subject} in the Present Age
 Previous chapters: ${chapterInfo.previousChapters.join(', ')}
 
 EXAMPLE FORMAT:
@@ -698,29 +698,29 @@ The study of [subject] represents one of the most significant intellectual pursu
 
 ## Historical Context
 
-During the ${era.name} era, our understanding of [subject] has been profoundly shaped by the work of contemporary scholars such as [era figure]. Their contributions have illuminated the essential nature of [subject] and its relationship to broader intellectual currents.
+In our present age, our understanding of [subject] has been profoundly shaped by the work of contemporary scholars such as [era figure]. Their contributions have illuminated the essential nature of [subject] and its relationship to broader intellectual currents.
 
 ## Key Concepts
 
-The primary concepts we must consider include [concept 1], [concept 2], and [concept 3]. Each of these elements plays a crucial role in our understanding of [subject] as it was conceived during this period.
+The primary concepts we must consider include [concept 1], [concept 2], and [concept 3]. Each of these elements plays a crucial role in our understanding of [subject] as it is conceived in our time.
 
 ## Contemporary Perspectives
 
-Modern scholarship has revealed that [subject] is not merely an abstract concept, but one that touches upon the very fabric of our society. The implications of this understanding extend far beyond academic discourse.
+Current scholarship has revealed that [subject] is not merely an abstract concept, but one that touches upon the very fabric of our society. The implications of this understanding extend far beyond academic discourse.
 
 ## Conclusion
 
-As we conclude this introductory chapter, it becomes clear that [subject] represents a field of study that is both intellectually rigorous and practically significant. The chapters that follow will build upon these foundations to provide a comprehensive examination of [subject] in the ${era.name} era.
+As we conclude this introductory chapter, it becomes clear that [subject] represents a field of study that is both intellectually rigorous and practically significant. The chapters that follow will build upon these foundations to provide a comprehensive examination of [subject] in our present age.
 
 Requirements:
 - 2000-4000 words
-- Era-appropriate knowledge only
+- Knowledge available only in the present age
 - Reference contemporary figures and events
-- Use ${era.name} era terminology
+- Use contemporary terminology appropriate to the time
 - Include scholarly citations
 - Clear structure: introduction, main body, conclusion
 
-Write as a ${era.name} era scholar addressing educated readers.`
+Write as a scholar of the present age addressing educated readers.`
 
     return {
       systemPrompt,
@@ -759,14 +759,14 @@ Write as a ${era.name} era scholar addressing educated readers.`
     
     const historicalContext = `
 
-HISTORICAL CONTEXT FOR ${era.name.toUpperCase()} ERA (${era.timeRange}):
+HISTORICAL CONTEXT FOR THE PRESENT AGE (${era.timeRange}):
 - Key Characteristics: ${era.keyCharacteristics.join(', ')}
 - Common Topics: ${era.commonTopics.join(', ')}
 - Technological Level: ${era.technologicalLevel}
 - Social Structures: ${era.socialStructures.join(', ')}
 - Cultural Values: ${era.culturalValues.join(', ')}
 
-Remember: You are writing as a ${era.name} era scholar, not a modern researcher. Your knowledge, perspectives, and methodologies should be authentic to this historical period.`
+Remember: You are writing as a scholar of the present age, not a future researcher. Your knowledge, perspectives, and methodologies should be authentic to this historical period.`
 
     return basePrompt + historicalContext
   }
@@ -800,7 +800,7 @@ Remember: You are writing as a ${era.name} era scholar, not a modern researcher.
     // Science and technology subjects
     if (subjectLower.includes('science') || subjectLower.includes('technology') || subjectLower.includes('medicine')) {
       return `
-SUBJECT-SPECIFIC HISTORICAL CONTEXT FOR ${subject.toUpperCase()}:
+SUBJECT-SPECIFIC CONTEMPORARY CONTEXT FOR ${subject.toUpperCase()}:
 - Scientific Knowledge Available: ${era.scientificKnowledge.join(', ')}
 - Key Scientific Figures: ${era.keyFigures.filter(f => 
         ['Einstein', 'Newton', 'Darwin', 'Galileo', 'Copernicus', 'Vesalius', 'Pasteur', 'Curie'].some(name => f.includes(name))
@@ -815,7 +815,7 @@ SUBJECT-SPECIFIC HISTORICAL CONTEXT FOR ${subject.toUpperCase()}:
     // Philosophy and religion subjects
     if (subjectLower.includes('philosophy') || subjectLower.includes('religion') || subjectLower.includes('theology')) {
       return `
-SUBJECT-SPECIFIC HISTORICAL CONTEXT FOR ${subject.toUpperCase()}:
+SUBJECT-SPECIFIC CONTEMPORARY CONTEXT FOR ${subject.toUpperCase()}:
 - Philosophical Trends: ${era.philosophicalTrends.join(', ')}
 - Religious Context: ${era.religiousContext.join(', ')}
 - Key Philosophical Figures: ${era.keyFigures.filter(f => 
@@ -830,7 +830,7 @@ SUBJECT-SPECIFIC HISTORICAL CONTEXT FOR ${subject.toUpperCase()}:
     // Art and culture subjects
     if (subjectLower.includes('art') || subjectLower.includes('culture') || subjectLower.includes('literature')) {
       return `
-SUBJECT-SPECIFIC HISTORICAL CONTEXT FOR ${subject.toUpperCase()}:
+SUBJECT-SPECIFIC CONTEMPORARY CONTEXT FOR ${subject.toUpperCase()}:
 - Artistic Movements: ${era.artisticMovements.join(', ')}
 - Cultural Movements: ${era.culturalMovements.join(', ')}
 - Key Artistic Figures: ${era.keyFigures.filter(f => 
@@ -846,7 +846,7 @@ SUBJECT-SPECIFIC HISTORICAL CONTEXT FOR ${subject.toUpperCase()}:
     // Politics and economics subjects
     if (subjectLower.includes('politics') || subjectLower.includes('economics') || subjectLower.includes('government')) {
       return `
-SUBJECT-SPECIFIC HISTORICAL CONTEXT FOR ${subject.toUpperCase()}:
+SUBJECT-SPECIFIC CONTEMPORARY CONTEXT FOR ${subject.toUpperCase()}:
 - Political Systems: ${era.politicalSystems.join(', ')}
 - Economic Systems: ${era.economicSystems.join(', ')}
 - Key Political Figures: ${era.keyFigures.filter(f => 
@@ -863,7 +863,7 @@ SUBJECT-SPECIFIC HISTORICAL CONTEXT FOR ${subject.toUpperCase()}:
     // Social and gender subjects
     if (subjectLower.includes('social') || subjectLower.includes('gender') || subjectLower.includes('women') || subjectLower.includes('society')) {
       return `
-SUBJECT-SPECIFIC HISTORICAL CONTEXT FOR ${subject.toUpperCase()}:
+SUBJECT-SPECIFIC CONTEMPORARY CONTEXT FOR ${subject.toUpperCase()}:
 - Gender Roles: ${era.genderRoles.join(', ')}
 - Class Structures: ${era.classStructures.join(', ')}
 - Social Structures: ${era.socialStructures.join(', ')}
@@ -878,8 +878,8 @@ SUBJECT-SPECIFIC HISTORICAL CONTEXT FOR ${subject.toUpperCase()}:
     
     // Default context for other subjects
     return `
-SUBJECT-SPECIFIC HISTORICAL CONTEXT FOR ${subject.toUpperCase()}:
-- Key Historical Events: ${era.historicalEvents.slice(0, 5).join(', ')}
+SUBJECT-SPECIFIC CONTEMPORARY CONTEXT FOR ${subject.toUpperCase()}:
+- Key Current Events: ${era.historicalEvents.slice(0, 5).join(', ')}
 - Influential Figures: ${era.keyFigures.slice(0, 5).join(', ')}
 - Cultural Movements: ${era.culturalMovements.slice(0, 5).join(', ')}
 - Philosophical Trends: ${era.philosophicalTrends.slice(0, 5).join(', ')}
@@ -913,28 +913,29 @@ SUBJECT-SPECIFIC HISTORICAL CONTEXT FOR ${subject.toUpperCase()}:
 CONTENT STRUCTURE GUIDELINES FOR COMPREHENSIVE CHAPTERS:
 
 1. INTRODUCTION (200-300 words):
-   - Establish the historical context and importance of ${subject} during the ${era.name} era
-   - Define key terms and concepts as understood during this period
+   - Establish the historical context and importance of ${subject} in the present age
+   - Define key terms and concepts as understood in our time
    - Outline the chapter's scope and connection to the overall work
    - Reference contemporary scholars or authorities on the subject
 
 2. MAIN BODY (1500-3000 words):
    - Divide into 3-5 logical subsections or themes
    - Each subsection should be 300-600 words
-   - Include detailed analysis with era-appropriate examples
+   - Include detailed analysis with contemporary examples
    - Reference contemporary sources, figures, and events
-   - Use ${era.terminology.slice(0, 3).join(', ')} and other era-specific language
+   - Use ${era.terminology.slice(0, 3).join(', ')} and other contemporary language
    - Include cross-references to related concepts and chapters
 
 3. EVIDENCE AND EXAMPLES:
-   - Use primary sources available during the ${era.name} era
+   - Use primary sources available during that era.
    - Reference contemporary figures: ${era.keyFigures.slice(0, 3).join(', ')}
-   - Include historical events: ${era.historicalEvents.slice(0, 3).join(', ')}
+   - Include current events: ${era.historicalEvents.slice(0, 3).join(', ')}
    - Cite sources using ${era.citationStyle}
+   - Write in the style of a scholar of that era.
 
 4. CONCLUSION (200-300 words):
    - Synthesize the main arguments and findings
-   - Connect to broader themes in ${subject} during the ${era.name} era
+   - Connect to broader themes in ${subject} in the present age
    - Suggest implications for future study or understanding
    - Transition to related topics or next chapters
 

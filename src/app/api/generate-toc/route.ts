@@ -258,7 +258,7 @@ function cleanMarkdown(text: string): string {
  * @returns Default description
  */
 function generateDefaultDescription(title: string, context: any): string {
-  return `An exploration of ${title} during the ${context.era.name} era, examining its historical significance and contemporary understanding within the context of ${context.subject}.`
+  return `An exploration of ${title}, examining its significance and contemporary understanding within the context of ${context.subject}.`
 }
 
 /**

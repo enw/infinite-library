@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import ReactMarkdown from 'react-markdown'
 import { Book, Chapter } from '@/types/book'
 import PromptDisplaySheet from './PromptDisplaySheet'
@@ -24,6 +24,12 @@ interface ChapterContent {
   isLoading?: boolean
   error?: string
   promptData?: any
+  thinking?: {
+    message: string
+    stage: string
+    progress: number
+    estimatedTime?: number
+  }
 }
 
 export default function ChapterReader({
@@ -48,12 +54,16 @@ export default function ChapterReader({
   }
 
   // Generate chapter content
-  const generateChapterContent = async () => {
+  const generateChapterContent = useCallback(async () => {
     if (!currentChapter) return
 
     setIsLoading(true)
     setError(null)
-    setChapterContent(null)
+    setChapterContent({
+      content: '',
+      wordCount: 0,
+      isLoading: true
+    })
 
     try {
       // Ensure title is at least 3 characters long
@@ -101,14 +111,6 @@ export default function ChapterReader({
         feedback?: string;
       } | null = null
 
-      // Initialize with empty content to start streaming display
-      setChapterContent({
-        content: '',
-        wordCount: 0,
-        isLoading: true,
-        promptData: null
-      })
-
       try {
         while (true) {
           const { done, value } = await reader.read()
@@ -123,14 +125,26 @@ export default function ChapterReader({
               try {
                 const data = JSON.parse(line.slice(6))
                 
-                if (data.content) {
+                if (data.thinking) {
+                  // Handle thinking tokens
+                  setChapterContent(prev => prev ? ({
+                    ...prev,
+                    thinking: {
+                      message: data.message,
+                      stage: data.stage,
+                      progress: data.progress,
+                      estimatedTime: data.estimatedTime
+                    }
+                  }) : null)
+                } else if (data.content) {
+                  // Handle content tokens
                   accumulatedContent += data.content
-                  // Update UI with streaming content
-                  setChapterContent(prev => ({
+                  setChapterContent(prev => prev ? ({
                     ...prev,
                     content: accumulatedContent,
-                    wordCount: Math.max(prev?.wordCount || 0, accumulatedContent.split(/\s+/).length)
-                  }))
+                    wordCount: Math.max(prev.wordCount || 0, accumulatedContent.split(/\s+/).length),
+                    thinking: undefined // Clear thinking when content starts
+                  }) : null)
                 }
 
                 if (data.promptData) {
@@ -163,7 +177,8 @@ export default function ChapterReader({
                     warnings: data.warnings,
                     strengths: data.strengths,
                     isValid: data.isValid,
-                    isLoading: false
+                    isLoading: false,
+                    thinking: undefined // Clear thinking when done
                   }) : null)
                 }
 
@@ -179,6 +194,19 @@ export default function ChapterReader({
       } finally {
         reader.releaseLock()
       }
+
+      setChapterContent({
+        content: accumulatedContent,
+        wordCount: finalValidation?.wordCount || 0,
+        qualityScore: finalValidation?.qualityScore,
+        appropriatenessScore: finalValidation?.appropriatenessScore,
+        suggestions: finalValidation?.suggestions,
+        warnings: finalValidation?.warnings,
+        strengths: finalValidation?.strengths,
+        isValid: finalValidation?.isValid,
+        isLoading: false,
+        promptData: promptData
+      })
     } catch (err) {
       console.error('Chapter generation error:', err)
       setError(err instanceof Error ? err.message : 'Failed to generate chapter content')
@@ -191,14 +219,14 @@ export default function ChapterReader({
     } finally {
       setIsLoading(false)
     }
-  }
+  }, [currentChapter, book.metadata.era, book.metadata.subject])
 
   // Load chapter content when component mounts or chapter changes
   useEffect(() => {
     if (currentChapter) {
       generateChapterContent()
     }
-  }, [currentChapterId])
+  }, [currentChapter, generateChapterContent])
 
   // Navigation handlers
   const handlePreviousChapter = () => {
@@ -384,10 +412,42 @@ export default function ChapterReader({
 
       {/* Main Content */}
       <main id="main-content" className="max-w-4xl mx-auto p-8" role="main">
-        {isLoading && (
+        {isLoading && !chapterContent?.content && (
           <div className="text-center py-12" role="status" aria-live="polite">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-black mb-4" aria-hidden="true"></div>
-            <p className="text-lg font-bold text-gray-700">Generating chapter content...</p>
+            {chapterContent?.thinking ? (
+              <div className="space-y-4">
+                <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-black mb-4" aria-hidden="true"></div>
+                <div className="bg-blue-50 border-2 border-blue-300 p-6 rounded-lg max-w-2xl mx-auto">
+                  <h3 className="text-lg font-bold text-blue-800 mb-2">
+                    {chapterContent.thinking.stage}
+                  </h3>
+                  <p className="text-blue-700 mb-4">{chapterContent.thinking.message}</p>
+                  <div className="w-full bg-blue-200 rounded-full h-2 mb-2">
+                    <div 
+                      className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                      style={{ width: `${chapterContent.thinking.progress}%` }}
+                    />
+                  </div>
+                  <p className="text-sm text-blue-600">
+                    {chapterContent.thinking.progress}% complete
+                    {chapterContent.thinking.estimatedTime && (
+                      <span> • ~{chapterContent.thinking.estimatedTime}s remaining</span>
+                    )}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-black mb-4" aria-hidden="true"></div>
+                <div className="inline-block animate-pulse">
+                  <div className="h-4 bg-gray-300 rounded w-3/4 mb-4"></div>
+                  <div className="h-4 bg-gray-300 rounded w-1/2 mb-4"></div>
+                  <div className="h-4 bg-gray-300 rounded w-5/6 mb-4"></div>
+                  <div className="h-4 bg-gray-300 rounded w-2/3"></div>
+                </div>
+                <p className="text-sm text-gray-600">Preparing to generate content...</p>
+              </div>
+            )}
           </div>
         )}
 
@@ -422,105 +482,81 @@ export default function ChapterReader({
                 aria-label="Chapter content"
                 tabIndex={0}
               >
-                {chapterContent?.content ? (
-                  <ReactMarkdown
-                    components={{
-                      // Custom styling for markdown elements
-                      h1: ({ children }) => (
-                        <h1 className="text-3xl font-bold text-black mb-6 mt-8 first:mt-0">
-                          {children}
-                        </h1>
-                      ),
-                      h2: ({ children }) => (
-                        <h2 className="text-2xl font-bold text-black mb-4 mt-6">
-                          {children}
-                        </h2>
-                      ),
-                      h3: ({ children }) => (
-                        <h3 className="text-xl font-bold text-black mb-3 mt-5">
-                          {children}
-                        </h3>
-                      ),
-                      h4: ({ children }) => (
-                        <h4 className="text-lg font-bold text-black mb-2 mt-4">
-                          {children}
-                        </h4>
-                      ),
-                      p: ({ children }) => (
-                        <p className="mb-4 text-gray-900 leading-relaxed">
-                          {children}
-                        </p>
-                      ),
-                      strong: ({ children }) => (
-                        <strong className="font-bold text-black">
-                          {children}
-                        </strong>
-                      ),
-                      em: ({ children }) => (
-                        <em className="italic text-gray-800">
-                          {children}
-                        </em>
-                      ),
-                      ul: ({ children }) => (
-                        <ul className="list-disc list-inside mb-4 ml-4 text-gray-900">
-                          {children}
-                        </ul>
-                      ),
-                      ol: ({ children }) => (
-                        <ol className="list-decimal list-inside mb-4 ml-4 text-gray-900">
-                          {children}
-                        </ol>
-                      ),
-                      li: ({ children }) => (
-                        <li className="mb-1">
-                          {children}
-                        </li>
-                      ),
-                      blockquote: ({ children }) => (
-                        <blockquote className="border-l-4 border-gray-400 pl-4 italic text-gray-700 mb-4">
-                          {children}
-                        </blockquote>
-                      ),
-                      code: ({ children }) => (
-                        <code className="bg-gray-100 px-1 py-0.5 rounded text-sm font-mono text-gray-800">
-                          {children}
-                        </code>
-                      ),
-                      pre: ({ children }) => (
-                        <pre className="bg-gray-100 p-4 rounded overflow-x-auto mb-4">
-                          {children}
-                        </pre>
-                      ),
-                      hr: () => (
-                        <hr className="border-gray-300 my-6" />
-                      ),
-                    }}
-                  >
-                    {chapterContent.content}
-                  </ReactMarkdown>
-                ) : isLoading ? (
-                  <div className="text-center py-8">
-                    <div className="inline-block animate-pulse">
-                      <div className="h-4 bg-gray-300 rounded w-3/4 mb-4"></div>
-                      <div className="h-4 bg-gray-300 rounded w-1/2 mb-4"></div>
-                      <div className="h-4 bg-gray-300 rounded w-5/6 mb-4"></div>
-                      <div className="h-4 bg-gray-300 rounded w-2/3"></div>
-                    </div>
-                    <p className="text-sm text-gray-600 mt-4">Generating content...</p>
-                  </div>
-                ) : null}
-                
-                {/* Streaming indicator */}
-                {isLoading && chapterContent?.content && (
-                  <div className="flex items-center justify-center mt-4 text-gray-500">
-                    <div className="animate-pulse flex space-x-1">
-                      <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
-                      <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
-                      <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
-                    </div>
-                    <span className="ml-2 text-sm">Streaming...</span>
-                  </div>
-                )}
+                <ReactMarkdown
+                  components={{
+                    // Custom styling for markdown elements
+                    h1: ({ children }) => (
+                      <h1 className="text-3xl font-bold text-black mb-6 mt-8 first:mt-0">
+                        {children}
+                      </h1>
+                    ),
+                    h2: ({ children }) => (
+                      <h2 className="text-2xl font-bold text-black mb-4 mt-6">
+                        {children}
+                      </h2>
+                    ),
+                    h3: ({ children }) => (
+                      <h3 className="text-xl font-bold text-black mb-3 mt-5">
+                        {children}
+                      </h3>
+                    ),
+                    h4: ({ children }) => (
+                      <h4 className="text-lg font-bold text-black mb-2 mt-4">
+                        {children}
+                      </h4>
+                    ),
+                    p: ({ children }) => (
+                      <p className="mb-4 text-gray-900 leading-relaxed">
+                        {children}
+                      </p>
+                    ),
+                    strong: ({ children }) => (
+                      <strong className="font-bold text-black">
+                        {children}
+                      </strong>
+                    ),
+                    em: ({ children }) => (
+                      <em className="italic text-gray-800">
+                        {children}
+                      </em>
+                    ),
+                    ul: ({ children }) => (
+                      <ul className="list-disc list-inside mb-4 ml-4 text-gray-900">
+                        {children}
+                      </ul>
+                    ),
+                    ol: ({ children }) => (
+                      <ol className="list-decimal list-inside mb-4 ml-4 text-gray-900">
+                        {children}
+                      </ol>
+                    ),
+                    li: ({ children }) => (
+                      <li className="mb-1">
+                        {children}
+                      </li>
+                    ),
+                    blockquote: ({ children }) => (
+                      <blockquote className="border-l-4 border-gray-400 pl-4 italic text-gray-700 mb-4">
+                        {children}
+                      </blockquote>
+                    ),
+                    code: ({ children }) => (
+                      <code className="bg-gray-100 px-1 py-0.5 rounded text-sm font-mono text-gray-800">
+                        {children}
+                      </code>
+                    ),
+                    pre: ({ children }) => (
+                      <pre className="bg-gray-100 p-4 rounded overflow-x-auto mb-4">
+                        {children}
+                      </pre>
+                    ),
+                    hr: () => (
+                      <hr className="border-gray-300 my-6" />
+                    ),
+                  }}
+                >
+                  {chapterContent?.content || ''}
+                </ReactMarkdown>
               </div>
             </article>
 
@@ -556,17 +592,17 @@ export default function ChapterReader({
                   )}
                 </dl>
               
-                {/* Prompt View Button */}
-                {chapterContent.promptData && (
-                  <div className="mt-4 pt-4 border-t border-gray-300">
-                    <button
-                      onClick={() => setIsPromptSheetOpen(true)}
-                      className="btn-secondary"
-                    >
-                      View Generation Prompt
-                    </button>
-                  </div>
-                )}
+              {/* Prompt View Button */}
+              {chapterContent.promptData && (
+                <div className="mt-4 pt-4 border-t border-gray-300">
+                  <button
+                    onClick={() => setIsPromptSheetOpen(true)}
+                    className="btn-secondary"
+                  >
+                    View Generation Prompt
+                  </button>
+                </div>
+              )}
               </section>
             )}
 

@@ -852,7 +852,7 @@ function generateThinkingMessages(era: number, subject: string, title: string): 
   
   const baseMessages = [
     {
-      message: `Preparing to write "${title}" in the style of a ${eraName} era scholar...`,
+      message: `Preparing to write "${title}" in the style of a scholar of the present age...`,
       stage: 'Initialization',
       estimatedTime: '2-3 minutes'
     },
@@ -862,12 +862,12 @@ function generateThinkingMessages(era: number, subject: string, title: string): 
       estimatedTime: '1-2 minutes'
     },
     {
-      message: `Structuring the chapter with era-appropriate academic conventions...`,
+      message: `Structuring the chapter with contemporary academic conventions...`,
       stage: 'Planning',
       estimatedTime: '30 seconds'
     },
     {
-      message: `Ensuring historical accuracy and authentic ${eraName} perspectives...`,
+      message: `Ensuring historical accuracy and authentic contemporary perspectives...`,
       stage: 'Validation',
       estimatedTime: '30 seconds'
     },
