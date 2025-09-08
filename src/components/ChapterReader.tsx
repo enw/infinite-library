@@ -99,6 +99,7 @@ export default function ChapterReader({
       const decoder = new TextDecoder()
       let accumulatedContent = ''
       let promptData: any = null
+      let pendingThinkingContent = '' // Buffer for partial thinking tags
       let finalValidation: {
         isValid: boolean;
         issues?: string[];
@@ -126,7 +127,7 @@ export default function ChapterReader({
                 const data = JSON.parse(line.slice(6))
                 
                 if (data.thinking) {
-                  // Handle thinking tokens
+                  // Handle structured thinking tokens
                   setChapterContent(prev => prev ? ({
                     ...prev,
                     thinking: {
@@ -137,14 +138,73 @@ export default function ChapterReader({
                     }
                   }) : null)
                 } else if (data.content) {
-                  // Handle content tokens
-                  accumulatedContent += data.content
-                  setChapterContent(prev => prev ? ({
-                    ...prev,
-                    content: accumulatedContent,
-                    wordCount: Math.max(prev.wordCount || 0, accumulatedContent.split(/\s+/).length),
-                    thinking: undefined // Clear thinking when content starts
-                  }) : null)
+                  // Handle content tokens - check for <think></think> tags
+                  let contentToAdd = data.content
+                  
+                  // Add to pending buffer and check for complete thinking tags
+                  pendingThinkingContent += contentToAdd
+                  
+                  // Check for complete <think></think> tags
+                  const completeThinkMatch = pendingThinkingContent.match(/<think>([\s\S]*?)<\/think>/)
+                  if (completeThinkMatch) {
+                    const thinkingContent = completeThinkMatch[1].trim()
+                    
+                    // Show thinking content
+                    setChapterContent(prev => prev ? ({
+                      ...prev,
+                      thinking: {
+                        message: thinkingContent,
+                        stage: 'Processing',
+                        progress: 50,
+                        estimatedTime: 90
+                      }
+                    }) : null)
+                    
+                    // Remove the complete thinking tag from pending buffer
+                    pendingThinkingContent = pendingThinkingContent.replace(/<think>[\s\S]*?<\/think>/, '')
+                  }
+                  
+                  // Check for opening <think> tag without closing tag (partial)
+                  const openThinkMatch = pendingThinkingContent.match(/<think>([^<]*)$/)
+                  if (openThinkMatch) {
+                    const partialThinking = openThinkMatch[1]
+                    if (partialThinking.trim()) {
+                      setChapterContent(prev => prev ? ({
+                        ...prev,
+                        thinking: {
+                          message: partialThinking + '...',
+                          stage: 'Processing',
+                          progress: 30,
+                          estimatedTime: 90
+                        }
+                      }) : null)
+                    }
+                    // Don't add partial thinking content to accumulated content yet
+                    return
+                  }
+                  
+                  // Check for closing </think> tag (end of thinking)
+                  if (pendingThinkingContent.includes('</think>')) {
+                    // Remove everything up to and including </think>
+                    const endThinkIndex = pendingThinkingContent.indexOf('</think>') + 8
+                    pendingThinkingContent = pendingThinkingContent.substring(endThinkIndex)
+                    // Clear thinking display
+                    setChapterContent(prev => prev ? ({
+                      ...prev,
+                      thinking: undefined
+                    }) : null)
+                  }
+                  
+                  // Add the cleaned content (everything that's not in thinking tags)
+                  if (pendingThinkingContent.trim()) {
+                    accumulatedContent += pendingThinkingContent
+                    setChapterContent(prev => prev ? ({
+                      ...prev,
+                      content: accumulatedContent,
+                      wordCount: Math.max(prev.wordCount || 0, accumulatedContent.split(/\s+/).length)
+                    }) : null)
+                    pendingThinkingContent = '' // Reset buffer
+                  }
                 }
 
                 if (data.promptData) {
